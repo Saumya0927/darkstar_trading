@@ -88,3 +88,11 @@ jobs:
           cmake --build --preset ${{ matrix.preset }}
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
+      - name: Show the kernel's network counters
+        if: failure()
+        run: |
+          # Where the kernel dropped datagrams, for a failed network test.
+          uname -r
+          grep -H . /proc/sys/net/core/rmem_default /proc/sys/net/core/netdev_max_backlog
+          grep '^Udp:' /proc/net/snmp
+          cat /proc/net/softnet_stat

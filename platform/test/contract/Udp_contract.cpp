@@ -336,13 +336,19 @@ TEST(UdpContract, ReceiveIntoDifferentBuffersEachCall) {
 // Sends 1,000 datagrams of 60 bytes in one step to a socket nobody reads, then reads what the
 // receive buffer kept: every datagram is either received or counted as dropped.
 struct Burst {
+    Clock& clock;
     Program& program;
     UdpSocket sender;
     UdpSocket receiver;
     std::uint64_t sent = 0;
     std::uint64_t received = 0;
     int steps = 0;
+    std::optional<Ticks> give_up_at{};  // set when the counts first disagree, to report late arrivals
     std::array<std::array<std::byte, 2048>, 32> storage{};
+    void report(const char* when, std::uint64_t dropped) const {
+        ADD_FAILURE() << "sent " << sent << ", received " << received << ", dropped " << dropped
+                      << ", " << when;
+    }
     StepResult step() {
         if (steps++ == 0) {
             const auto bytes = pattern(60, 0);
@@ -366,9 +372,21 @@ struct Burst {
             return {StepResult::Kind::idle, 0};
         }
         received += *got;
-        if (*got == 0 && steps > 3) {
-            const auto dropped = receiver.dropped();
-            program.stop(dropped && *dropped > 0 && received + *dropped == sent ? 0 : 12);
+        if (*got != 0 || steps <= 3) {
+            return {StepResult::Kind::idle, 0};
+        }
+        const auto dropped = receiver.dropped();
+        const std::uint64_t lost = dropped ? *dropped : 0;
+        if (!give_up_at) {
+            if (dropped && lost > 0 && received + lost == sent) {
+                program.stop(0);
+                return {StepResult::Kind::idle, 0};
+            }
+            report("at the first empty read", lost);
+            give_up_at = clock.now() + clock.ticks_per_second() / 10;
+        } else if (clock.now() >= *give_up_at) {
+            report("100 ms later", lost);
+            program.stop(12);
         }
         return {StepResult::Kind::idle, 0};
     }
@@ -381,8 +399,8 @@ std::expected<void, Error> assemble_burst(Machine& machine, Runner& runner, cons
     if (!sender || !receiver) {
         return std::unexpected(Error{Error::Kind::invalid, Error::Operation::bind, 0});
     }
-    runner.emplace<Burst>(Placement::off_path, testkit::first_allowed_core(), runner.program(),
-                          std::move(*sender), std::move(*receiver));
+    runner.emplace<Burst>(Placement::off_path, testkit::first_allowed_core(), machine.clock(),
+                          runner.program(), std::move(*sender), std::move(*receiver));
     return {};
 }
 
