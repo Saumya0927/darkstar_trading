@@ -1,0 +1,4 @@
+platform sim
+depends messages:
+require-dhft
+expect state libdhft.a not built

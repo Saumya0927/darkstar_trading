@@ -1,0 +1,2 @@
+platform sim
+expect state libdhft.a(Global.cpp.o) orders_seen

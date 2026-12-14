@@ -1,0 +1,2 @@
+platform sim
+expect role darkstar/Loose.cpp outside

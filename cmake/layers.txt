@@ -1,0 +1,129 @@
+# Rules read by scripts/check_layers.py: which folders may include which, and what each may call.
+#
+# layer <name>: <direct dependencies>
+#   The component may include and link its direct dependencies and everything below them.
+#   A component's DEPENDS in CMake must list exactly its direct dependencies.
+layer platform:
+layer darkstar_hft:
+layer messages: platform
+layer sample: platform
+layer audit: platform
+layer core: messages
+layer hot: core darkstar_hft
+layer venue: core darkstar_hft
+layer recovery: core
+layer rithmic: core
+layer testing: hot venue recovery sample audit
+layer apps: testing rithmic
+
+# header <name>
+#   The standard headers a file bound by the bans may include itself. Headers that reach the
+#   outside world or block are left out; deterministic parts of the rest are checked by symbol.
+header algorithm
+header array
+header atomic
+header bit
+header bitset
+header charconv
+header chrono
+header cmath
+header compare
+header concepts
+header cstddef
+header cstdint
+header cstdlib
+header cstring
+header deque
+header expected
+header functional
+header initializer_list
+header iterator
+header limits
+header map
+header memory
+header new
+header numbers
+header numeric
+header optional
+header queue
+header random
+header ranges
+header set
+header source_location
+header span
+header string
+header string_view
+header tuple
+header type_traits
+header unordered_map
+header unordered_set
+header utility
+header variant
+header vector
+header immintrin.h
+
+# banned <regular expression over a demangled undefined symbol, matched in full>
+# reading time
+banned (clock_gettime|gettimeofday|time|clock|timespec_get|ftime)
+# the local time zone, read from the environment and /etc/localtime
+banned (localtime|localtime_r|mktime|tzset|ctime|ctime_r|strftime|strptime|getdate|settimeofday)
+banned std::__1::chrono::\w+::now\(\)
+# files and consoles
+banned (open|open64|openat|openat64|__open_2|__open64_2|creat|creat64|close)
+banned (read|__read_chk|pread|pread64|readv|write|pwrite|pwrite64|writev)
+banned (fopen|fopen64|fdopen|freopen|freopen64|fclose|fread|fwrite|fflush|fgets|fputs|fputc|puts|putchar|perror)
+banned (printf|fprintf|vprintf|vfprintf|dprintf|__printf_chk|__fprintf_chk|__vfprintf_chk|__dprintf_chk)
+banned (fsync|fdatasync|mmap|mmap64|munmap|stat|stat64|fstat|fstat64|lstat|unlink|rename|mkdir|statvfs)
+banned (putc|getc|fgetc|fputc|getchar|putchar|getline|getdelim|ungetc|_IO_getc|_IO_putc|__uflow|__overflow)
+banned (fscanf|scanf|vscanf|vfscanf|__isoc99_fscanf|__isoc99_scanf|__isoc23_fscanf|__isoc23_scanf)
+banned (fseek|fseeko|ftell|ftello|rewind|fgetpos|fsetpos|setbuf|setvbuf|feof|ferror|clearerr|fileno|pclose)
+banned (remove|tmpfile|tmpnam|tempnam|stdin|stdout|stderr)
+banned std::__1::__fs::filesystem::.*
+banned std::__1::(cout|cerr|clog|cin|wcout|wcerr|wclog|wcin)
+banned .*std::__1::basic_(filebuf|ifstream|ofstream|fstream)<.*
+# the network
+banned (socket|bind|connect|listen|accept|accept4|shutdown|setsockopt|getsockopt)
+banned (send|sendto|sendmsg|sendmmsg|recv|recvfrom|recvmsg|recvmmsg|__recv_chk|__recvfrom_chk)
+banned (poll|ppoll|select|pselect|epoll_create|epoll_create1|epoll_ctl|epoll_wait|epoll_pwait|epoll_pwait2)
+banned (getaddrinfo|freeaddrinfo|gethostbyname|getnameinfo)
+# the system call itself, however it is declared, and the process's environment
+banned (syscall|environ|__environ|getauxval|sysconf)
+# processes and signals
+banned (fork|vfork|execve|execv|execvp|execvpe|execl|execlp|execle|posix_spawn|posix_spawnp|system|popen)
+banned (kill|raise|signal|sigaction|sigprocmask|signalfd|exit|_exit|quick_exit|_Exit|abort|atexit)
+# threads and blocking
+banned pthread_\w+
+banned (sched_yield|nanosleep|clock_nanosleep|sleep|usleep)
+banned std::__1::(thread|this_thread|mutex|recursive_mutex|timed_mutex|recursive_timed_mutex|shared_mutex|shared_timed_mutex|condition_variable|condition_variable_any)\b.*
+banned std::__1::__thread_\w+\(.*
+banned std::__1::(__libcpp_atomic_wait|__cxx_atomic_wait|__cxx_atomic_notify_one|__cxx_atomic_notify_all|__libcpp_atomic_monitor)\b.*
+# the environment and randomness
+banned (getenv|secure_getenv|setenv|unsetenv|putenv|clearenv|realpath|mkstemp|mkostemp|mkstemps|mkdtemp|mktemp)
+banned (rand|srand|rand_r|random|srandom|lrand48|drand48|arc4random|arc4random_buf|getrandom|getentropy)
+banned std::__1::random_device\b.*
+# dynamic loading
+banned (dlopen|dlsym|dlclose)
+
+# test-allowed <regular expression>
+#   Undefined symbols GoogleTest's own inline code puts into every test object. Allowed in test
+#   files only; a test that prints by itself still fails the header check (<cstdio>, <iostream>).
+test-allowed (std::__1::cerr|fflush|fprintf|stderr)
+
+# math <name>
+#   The math library functions whose results do not depend on the processor; f and l forms allowed.
+math sqrt
+math fabs
+math floor
+math ceil
+math trunc
+math round
+math rint
+math nearbyint
+math fma
+math fmin
+math fmax
+math copysign
+math frexp
+math ldexp
+math modf
+math fmod

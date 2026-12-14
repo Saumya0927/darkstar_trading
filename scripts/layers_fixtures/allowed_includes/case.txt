@@ -1,0 +1,6 @@
+platform sim
+depends hot: core darkstar_hft
+depends core: messages
+depends messages:
+summary 8 3
+expect none

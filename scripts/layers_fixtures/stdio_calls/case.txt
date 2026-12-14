@@ -1,0 +1,6 @@
+platform sim
+depends core: messages
+expect symbol darkstar/core/S.cpp remove
+expect symbol darkstar/core/S.cpp tmpfile
+expect symbol darkstar/core/S.cpp getc
+expect symbol darkstar/core/S.cpp stdin

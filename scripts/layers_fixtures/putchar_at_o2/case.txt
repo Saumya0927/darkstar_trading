@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+expect symbol darkstar/core/P.cpp putc
+expect symbol darkstar/core/P.cpp stdout

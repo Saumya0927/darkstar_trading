@@ -1,0 +1,4 @@
+platform sim
+depends core:
+depends messages:
+expect include core DEPENDS

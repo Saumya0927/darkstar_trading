@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+remove-object darkstar/core/Seq_test.cpp
+expect failure

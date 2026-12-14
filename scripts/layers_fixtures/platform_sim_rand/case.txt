@@ -1,0 +1,2 @@
+platform sim
+expect symbol platform/sim/src/World.cpp rand

@@ -1,0 +1,5 @@
+platform sim
+depends core: messages
+expect math darkstar/core/C.cpp exp,
+expect math darkstar/core/C.cpp log2
+expect math darkstar/core/C.cpp expf

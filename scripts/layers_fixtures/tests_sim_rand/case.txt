@@ -1,0 +1,2 @@
+platform sim
+expect symbol tests/sim/Whole_sim_test.cpp rand

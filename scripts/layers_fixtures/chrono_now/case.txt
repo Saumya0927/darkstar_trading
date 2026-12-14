@@ -1,0 +1,3 @@
+platform sim
+depends core: messages
+expect symbol darkstar/core/T.cpp system_clock::now

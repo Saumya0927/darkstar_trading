@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+expect symbol darkstar/core/M.cpp mutex::lock
+expect header darkstar/core/M.cpp mutex

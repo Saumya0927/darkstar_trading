@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+target darkstar/core/Ring.cpp darkstar_core
+expect none

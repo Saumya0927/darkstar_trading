@@ -1,0 +1,2 @@
+platform real
+expect symbol apps/x/Options.cpp getenv

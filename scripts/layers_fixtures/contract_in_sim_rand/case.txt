@@ -1,0 +1,2 @@
+platform sim
+expect symbol platform/test/contract/Clock_contract.cpp rand

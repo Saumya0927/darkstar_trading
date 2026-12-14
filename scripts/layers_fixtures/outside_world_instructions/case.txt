@@ -1,0 +1,5 @@
+platform sim
+depends core: messages
+expect instruction darkstar/core/I.cpp int $0x80
+expect instruction darkstar/core/I.cpp sysenter
+expect instruction darkstar/core/I.cpp rdpmc

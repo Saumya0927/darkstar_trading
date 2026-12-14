@@ -1,0 +1,32 @@
+#pragma once
+
+#include "darkstar/platform/Clock.h"
+#include "darkstar/platform/CorePlan.h"
+#include "darkstar/platform/Endpoint.h"
+#include "darkstar/platform/Error.h"
+#include "darkstar/platform/File.h"
+#include "darkstar/platform/UdpSocket.h"
+
+#include <cstdint>
+#include <expected>
+#include <string_view>
+
+namespace darkstar::platform {
+
+// The host. Components receive their handles from it when they are created.
+class Machine {
+public:
+    explicit Machine(CorePlan plan);
+
+    Clock& clock() noexcept { return clock_; }
+    [[nodiscard]] const CorePlan& plan() const noexcept { return plan_; }
+    [[nodiscard]] std::expected<UdpSocket, Error> udp(Endpoint local);  // port 0: a free port
+    [[nodiscard]] std::expected<File, Error> open_file(std::string_view path, bool truncate);
+    [[nodiscard]] std::expected<std::uint64_t, Error> free_disk_bytes(std::string_view path) const;
+
+private:
+    CorePlan plan_;
+    Clock clock_;
+};
+
+}  // namespace darkstar::platform

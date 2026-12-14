@@ -1,0 +1,5 @@
+platform sim
+depends core: messages
+expect symbol darkstar/core/E.cpp setenv
+expect symbol darkstar/core/E.cpp realpath
+expect symbol darkstar/core/E.cpp mkstemp

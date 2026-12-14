@@ -1,0 +1,4 @@
+# Mutants of scripts/check_layers.py that change no behaviour, each with why.
+scripts/check_layers.py:188:16:condition  a writable section exists only when it holds an object or TLS symbol, so also checking its section and file symbols reports nothing new
+scripts/check_layers.py:241:44:boolean  --root is always given; without it argparse leaves None and the run fails on the first path use
+scripts/check_layers.py:242:45:boolean  --build is always given; without it argparse leaves None and the run fails on the first path use

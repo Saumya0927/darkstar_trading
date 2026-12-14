@@ -1,0 +1,221 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 2,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-21",
+        "CMAKE_CXX_COMPILER": "clang++-21",
+        "CMAKE_AR": "llvm-ar-21",
+        "CMAKE_RANLIB": "llvm-ranlib-21",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "DARKSTAR_PRESET": "${presetName}"
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "base",
+      "displayName": "Debug, AddressSanitizer and UndefinedBehaviorSanitizer, real seam",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DARKSTAR_PLATFORM": "real",
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG",
+        "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld -fsanitize=address,undefined",
+        "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld -fsanitize=address,undefined"
+      }
+    },
+    {
+      "name": "debug-sim",
+      "inherits": "debug",
+      "displayName": "Debug, AddressSanitizer and UndefinedBehaviorSanitizer, simulated seam",
+      "cacheVariables": {
+        "DARKSTAR_PLATFORM": "sim"
+      }
+    },
+    {
+      "name": "tsan",
+      "inherits": "base",
+      "displayName": "RelWithDebInfo at -O1, ThreadSanitizer, real seam",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "DARKSTAR_PLATFORM": "real",
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -ffp-contract=off -fsanitize=thread",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O1 -g",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld -fsanitize=thread",
+        "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld -fsanitize=thread"
+      }
+    },
+    {
+      "name": "relassert-sim",
+      "inherits": "base",
+      "displayName": "RelWithDebInfo at -O2, assertions on, extensive hardening, simulated seam",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "DARKSTAR_PLATFORM": "sim",
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -ffp-contract=off -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld",
+        "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld"
+      }
+    },
+    {
+      "name": "release",
+      "inherits": "base",
+      "displayName": "Release at -O3, ThinLTO, assertions off, real seam",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "DARKSTAR_PLATFORM": "real",
+        "DARKSTAR_ASSERTIONS": "OFF",
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -ffp-contract=off -flto=thin",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld -flto=thin",
+        "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld -flto=thin"
+      }
+    },
+    {
+      "name": "fuzz",
+      "inherits": "base",
+      "displayName": "RelWithDebInfo at -O1, AddressSanitizer, libFuzzer instrumentation, real seam",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "DARKSTAR_PLATFORM": "real",
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -ffp-contract=off -fsanitize=address,fuzzer-no-link",
+        "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O1 -g",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld -fsanitize=address",
+        "CMAKE_SHARED_LINKER_FLAGS": "-stdlib=libc++ -fuse-ld=lld -fsanitize=address",
+        "DARKSTAR_FUZZ": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "debug-sim",
+      "configurePreset": "debug-sim"
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "tsan"
+    },
+    {
+      "name": "relassert-sim",
+      "configurePreset": "relassert-sim"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "fuzz",
+      "configurePreset": "fuzz"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "test-base",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      },
+      "environment": {
+        "DEBUGINFOD_URLS": ""
+      },
+      "execution": {
+        "jobs": 8,
+        "timeout": 300
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "test-base",
+      "configurePreset": "debug",
+      "filter": {
+        "include": {
+          "label": "^(unit|real)$"
+        }
+      }
+    },
+    {
+      "name": "debug-dev",
+      "inherits": "test-base",
+      "configurePreset": "debug",
+      "filter": {
+        "include": {
+          "label": "^(unit|real|kernel)$"
+        }
+      }
+    },
+    {
+      "name": "debug-sim",
+      "inherits": "test-base",
+      "configurePreset": "debug-sim",
+      "filter": {
+        "include": {
+          "label": "^(unit|sim)$"
+        }
+      }
+    },
+    {
+      "name": "tsan",
+      "inherits": "test-base",
+      "configurePreset": "tsan",
+      "filter": {
+        "include": {
+          "label": "^(unit|real)$"
+        }
+      }
+    },
+    {
+      "name": "tsan-dev",
+      "inherits": "test-base",
+      "configurePreset": "tsan",
+      "filter": {
+        "include": {
+          "label": "^(unit|real|kernel)$"
+        }
+      }
+    },
+    {
+      "name": "relassert-sim",
+      "inherits": "test-base",
+      "configurePreset": "relassert-sim",
+      "filter": {
+        "include": {
+          "label": "^(unit|sim)$"
+        }
+      }
+    },
+    {
+      "name": "release",
+      "inherits": "test-base",
+      "configurePreset": "release",
+      "filter": {
+        "include": {
+          "label": "^(unit|real)$"
+        }
+      }
+    },
+    {
+      "name": "fuzz",
+      "inherits": "test-base",
+      "configurePreset": "fuzz",
+      "filter": {
+        "include": {
+          "label": "^fuzz$"
+        }
+      }
+    }
+  ]
+}

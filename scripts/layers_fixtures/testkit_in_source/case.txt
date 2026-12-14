@@ -1,0 +1,3 @@
+platform sim
+depends core: messages
+expect include darkstar/core/Seq.cpp:1 only tests

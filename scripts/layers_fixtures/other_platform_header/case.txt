@@ -1,0 +1,3 @@
+platform real
+depends messages:
+expect include darkstar/messages/Reader.cpp other platform

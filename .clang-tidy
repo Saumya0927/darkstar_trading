@@ -1,0 +1,18 @@
+# Bugs and performance mistakes only, never style. A check turned off later gets one line saying why.
+# easily-swappable-parameters: flags any two adjacent parameters of one type; the seam's signatures fix those orders.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  concurrency-*,
+  clang-analyzer-*
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(platform|testkit|darkstar|apps|tests)/.*'
+# Fetched dependencies live under build/; their headers are not ours to check.
+ExcludeHeaderFilterRegex: '.*/build/.*'
+CheckOptions:
+  # A cast to void is the explicit way to ignore a result on purpose.
+  bugprone-unused-return-value.AllowCastToVoid: true
+  # Running out of memory ends the program by design: there is no recovery from it.
+  bugprone-exception-escape.IgnoredExceptions: 'bad_alloc,bad_array_new_length,length_error'

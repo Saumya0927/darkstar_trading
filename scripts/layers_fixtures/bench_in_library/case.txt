@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+target darkstar/core/Clock_bench.cpp darkstar_core
+expect role darkstar/core/Clock_bench.cpp darkstar_core

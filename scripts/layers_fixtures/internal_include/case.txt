@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+depends messages:
+expect include darkstar/core/Seq.cpp internal

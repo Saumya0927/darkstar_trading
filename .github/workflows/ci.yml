@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Ubuntu archive snapshot holding the development machine's package versions.
+  SNAPSHOT: 20261212T120000Z
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+    steps:
+      - name: Use the archive snapshot
+        run: |
+          sed -i -E "s#URIs: http://(archive|security)\.ubuntu\.com/ubuntu/?#URIs: http://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/#" /etc/apt/sources.list.d/ubuntu.sources
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - name: Install the pinned toolchain
+        run: |
+          apt-get install -y --no-install-recommends $(awk '!/^#/ && NF {print $1 "=" $2}' cmake/toolchain-versions.txt)
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Layer check and mutation tool self-tests
+        run: |
+          cmake --preset debug > /dev/null
+          DARKSTAR_GTEST_INCLUDE="$PWD/build/debug/_deps/googletest-src/googletest/include" \
+            python3 -m unittest scripts/test_check_layers.py scripts/test_mutate.py
+      - name: Layer check
+        run: |
+          cmake --preset relassert-sim > /dev/null
+          cmake --build --preset relassert-sim
+          cmake --build --preset relassert-sim --target dhft
+          python3 scripts/check_layers.py --root . --build build/relassert-sim
+      - name: clang-tidy
+        run: |
+          cmake --preset debug-sim > /dev/null
+          for preset in debug debug-sim; do
+            # Generated headers must exist before clang-tidy can read the sources that include them.
+            cmake --build --preset "$preset" --target darkstar_identity
+            run-clang-tidy-21 -p "build/$preset" -quiet "$PWD/(platform|darkstar|testkit|apps|tests)/"
+          done
+
+  preset:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: debug, options: "--security-opt seccomp=unconfined" }
+          - { preset: debug-sim, options: "--security-opt seccomp=unconfined" }
+          - { preset: tsan, options: "--security-opt seccomp=unconfined" }
+          - { preset: relassert-sim, options: "" }
+          - { preset: release, options: "" }
+          - { preset: fuzz, options: "--security-opt seccomp=unconfined" }
+    container:
+      image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+      # The sanitizers may restart themselves without address randomization via personality(),
+      # which Docker's default seccomp profile forbids.
+      options: ${{ matrix.options }}
+    name: ${{ matrix.preset }}
+    steps:
+      - name: Use the archive snapshot
+        run: |
+          sed -i -E "s#URIs: http://(archive|security)\.ubuntu\.com/ubuntu/?#URIs: http://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/#" /etc/apt/sources.list.d/ubuntu.sources
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - name: Install the pinned toolchain
+        run: |
+          apt-get install -y --no-install-recommends $(awk '!/^#/ && NF {print $1 "=" $2}' cmake/toolchain-versions.txt)
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Build
+        run: |
+          cmake --preset ${{ matrix.preset }}
+          cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
