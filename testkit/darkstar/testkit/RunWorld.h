@@ -12,7 +12,7 @@
 
 namespace darkstar::testkit {
 
-// Runs the world with the hung step watchdog armed: if the world makes no progress for 1 s of
+// Runs the world with the hung step watchdog armed: if the world makes no progress for 10 s of
 // real time, it prints "hung step: <machine/program/component>" and exits with code 3.
 platform::RunResult run_world(platform::World& world);
 

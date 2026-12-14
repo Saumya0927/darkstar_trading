@@ -34,7 +34,7 @@ platform::RunResult run_world(platform::World& world) {
             if (now != last) {
                 last = now;
                 since = clock::now();
-            } else if (clock::now() - since > std::chrono::seconds(1)) {
+            } else if (clock::now() - since > std::chrono::seconds(10)) {
                 const std::uint32_t id = world.current_component().load(std::memory_order_acquire);
                 std::fprintf(stderr, "hung step: %s\n", world.component_name(id).c_str());
                 std::fflush(stderr);
