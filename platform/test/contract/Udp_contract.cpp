@@ -333,16 +333,20 @@ TEST(UdpContract, ReceiveIntoDifferentBuffersEachCall) {
     EXPECT_EQ(testkit::run_program(assemble_alternating, NoConfig{}, {.perfect_network = true}), 0);
 }
 
-// Sends 1,000 datagrams of 60 bytes in one step to a socket nobody reads, then reads what the
-// receive buffer kept: every datagram is either received or counted as dropped.
+// Sends bursts of 1,000 datagrams of 60 bytes, one a step, to a socket nobody reads until the
+// kernel drops some, then reads what the receive buffer kept: every datagram is either received or
+// counted as dropped. Hosts differ in their default receive buffer, so one burst may all fit.
 struct Burst {
+    static constexpr int max_bursts = 100;  // fills a buffer of up to 96 MB at 964 bytes a datagram
     Clock& clock;
     Program& program;
     UdpSocket sender;
     UdpSocket receiver;
     std::uint64_t sent = 0;
     std::uint64_t received = 0;
-    int steps = 0;
+    int bursts = 0;
+    bool sending = true;
+    int reads = 0;
     std::optional<Ticks> give_up_at{};  // set when the counts first disagree, to report late arrivals
     std::array<std::array<std::byte, 2048>, 32> storage{};
     void report(const char* when, std::uint64_t dropped) const {
@@ -350,7 +354,7 @@ struct Burst {
                       << ", " << when;
     }
     StepResult step() {
-        if (steps++ == 0) {
+        if (sending) {
             const auto bytes = pattern(60, 0);
             for (int i = 0; i < 1000; ++i) {
                 const auto ok = sender.send(receiver.local(), bytes);
@@ -360,6 +364,8 @@ struct Burst {
                 }
                 sent += *ok ? 1 : 0;
             }
+            const auto dropped = receiver.dropped();
+            sending = dropped && *dropped == 0 && ++bursts < max_bursts;
             return {StepResult::Kind::idle, 0};
         }
         std::array<Datagram, 32> slots{};
@@ -372,7 +378,7 @@ struct Burst {
             return {StepResult::Kind::idle, 0};
         }
         received += *got;
-        if (*got != 0 || steps <= 3) {
+        if (*got != 0 || ++reads < 3) {
             return {StepResult::Kind::idle, 0};
         }
         const auto dropped = receiver.dropped();
