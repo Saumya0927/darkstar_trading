@@ -4,7 +4,8 @@
 mutate: plant one mutation at a time in --file and run --test; every mutant must make it fail.
 plant:  apply --patch to a scratch copy, build --preset (or none), run --test; it must fail.
         --expect build-failure says the planted fault must stop the build itself (a warning gate);
-        otherwise a patch that does not build is reported as such, never as caught."""
+        otherwise a patch that does not build is reported as such, never as caught.
+A test command the shell cannot find or execute (exit 127 or 126) is reported, never counted as caught."""
 
 import argparse
 import concurrent.futures
@@ -110,9 +111,14 @@ def run_bounded(command, cwd, timeout):
         return None, output + f"\ntimed out after {timeout} s\n"
 
 
+NOT_RUN = (126, 127)  # the shell could not execute or find the test command
+NOT_RUN_MESSAGE = "the test command did not run: not caught, fix the command"
+
+
 def run_test(command, cwd, timeout):
+    """True if the test failed, False if it passed, None if it never ran."""
     code, _ = run_bounded(command, cwd, timeout)
-    return code != 0
+    return None if code in NOT_RUN else code != 0
 
 
 def cmd_mutate(args):
@@ -157,6 +163,9 @@ def cmd_mutate(args):
                     futures = []
     finally:
         shutil.rmtree(base, ignore_errors=True)
+    if any(killed is None for _, killed in results):
+        print(NOT_RUN_MESSAGE)
+        return 2
     survivors = 0
     for ident, killed in results:
         if killed:
@@ -230,6 +239,9 @@ def cmd_plant(args):
         if code is None:
             print("caught (test timed out)")
             return 0
+        if code in NOT_RUN:
+            print(NOT_RUN_MESSAGE)
+            return 2
         if code != 0:
             print("caught (test failed)")
             return 0

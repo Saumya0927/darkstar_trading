@@ -231,6 +231,37 @@ class Mutate(unittest.TestCase):
         self.assertEqual(expected.returncode, 0, expected.stdout + expected.stderr)
         self.assertIn("caught (build failed)", expected.stdout)
 
+    def test_plant_whose_test_cannot_run_is_not_caught(self):
+        # The shell exits 127 for a missing program and 126 for one it cannot execute.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_tree(tmp, GOOD_TEST)
+            breaking = root / "breaking.patch"
+            breaking.write_text(textwrap.dedent("""\
+                --- a/calc.py
+                +++ b/calc.py
+                @@ -1,4 +1,4 @@
+                 def max3(a, b, c):
+                     best = a
+                -    if b > best:
+                +    if b < best:
+                         best = b
+            """))
+            (root / "not_executable").write_text("#!/bin/sh\nexit 1\n")
+            results = [run("plant", "--root", str(root), "--patch", str(breaking), "--preset", "none",
+                           "--test", test) for test in ("./no_such_test", "./not_executable")]
+        for result in results:
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("the test command did not run", result.stdout)
+            self.assertNotIn("caught (test failed)", result.stdout)
+
+    def test_mutate_whose_test_cannot_run_kills_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_tree(tmp, GOOD_TEST)
+            result = run("mutate", "--root", str(root), "--file", "calc.py", "--test", "./no_such_test")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("the test command did not run", result.stdout)
+        self.assertFalse([l for l in result.stdout.splitlines() if l.startswith("killed ")])
+
 
 if __name__ == "__main__":
     unittest.main()

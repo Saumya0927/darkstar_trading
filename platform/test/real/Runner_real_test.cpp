@@ -103,7 +103,8 @@ TEST(RealRunner, RegisteredDataWakesASleeper) {
     });
     EXPECT_EQ(runner.run(), 0);
     sender.join();
-    EXPECT_LT(arrived.load() - sent.load(), ms_to_ticks(machine.clock(), 5));
+    // Woken by the data, not its 10 s wake time; how soon depends on the machine's load.
+    EXPECT_LT(arrived.load() - sent.load(), ms_to_ticks(machine.clock(), 5'000));
 }
 
 // Sleeps until far in the future, counting its steps.
@@ -146,7 +147,8 @@ TEST(RealRunner, StopWakesAFarSleeper) {
                             now + ms_to_ticks(machine.clock(), 50), std::vector<int>{7});
     const auto start = steady_clock::now();
     EXPECT_EQ(runner.run(), 7);
-    EXPECT_LT(steady_clock::now() - start, milliseconds(150));
+    // Woken by the stop, not its 100 s wake time.
+    EXPECT_LT(steady_clock::now() - start, milliseconds(10'000));
 }
 
 TEST(RealRunner, FirstStopWins) {
@@ -223,7 +225,8 @@ TEST(RealRunner, WakeAtPastStepsAgainPromptly) {
     runner.emplace<LateAsker>(Placement::off_path, testkit::first_allowed_core(),
                               machine.clock(), runner.program(), gap);
     EXPECT_EQ(runner.run(), 0);
-    EXPECT_LT(gap.load(), ms_to_ticks(machine.clock(), 1));
+    // Stepped again, not left to sleep on a wait that wrapped around.
+    EXPECT_LT(gap.load(), ms_to_ticks(machine.clock(), 1'000));
 }
 
 TEST(RealRunner, WakeAtMaxSleepsUntilStop) {
@@ -237,7 +240,8 @@ TEST(RealRunner, WakeAtMaxSleepsUntilStop) {
                             std::vector<int>{0});
     const auto start = steady_clock::now();
     EXPECT_EQ(runner.run(), 0);
-    EXPECT_LT(steady_clock::now() - start, milliseconds(400));
+    // Ended by the stop at 200 ms, not by a wake time that never comes.
+    EXPECT_LT(steady_clock::now() - start, milliseconds(10'000));
     EXPECT_LT(steps.load(), 3);
 }
 
