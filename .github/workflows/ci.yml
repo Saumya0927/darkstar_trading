@@ -19,9 +19,12 @@ jobs:
     steps:
       - name: Use the archive snapshot
         run: |
-          sed -i -E "s#URIs: http://(archive|security)\.ubuntu\.com/ubuntu/?#URIs: http://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/#" /etc/apt/sources.list.d/ubuntu.sources
+          # The snapshot is served over https only, and the image has no certificates yet.
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates
+          apt-get install -y --no-install-recommends ca-certificates
+          sed -i -E "s#URIs: http://(archive|security)\.ubuntu\.com/ubuntu/?#URIs: https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/#" /etc/apt/sources.list.d/ubuntu.sources
+          apt-get update
+          apt-get install -y --no-install-recommends git
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - name: Install the pinned toolchain
         run: |
@@ -68,9 +71,12 @@ jobs:
     steps:
       - name: Use the archive snapshot
         run: |
-          sed -i -E "s#URIs: http://(archive|security)\.ubuntu\.com/ubuntu/?#URIs: http://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/#" /etc/apt/sources.list.d/ubuntu.sources
+          # The snapshot is served over https only, and the image has no certificates yet.
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates
+          apt-get install -y --no-install-recommends ca-certificates
+          sed -i -E "s#URIs: http://(archive|security)\.ubuntu\.com/ubuntu/?#URIs: https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/#" /etc/apt/sources.list.d/ubuntu.sources
+          apt-get update
+          apt-get install -y --no-install-recommends git
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - name: Install the pinned toolchain
         run: |
