@@ -48,6 +48,15 @@ def run(*args):
     return subprocess.run([sys.executable, str(MUTATE), *args], capture_output=True, text=True)
 
 
+def running(pid):
+    # A killed orphan stays a zombie when process 1 never reaps, as in a container without an init.
+    try:
+        stat = pathlib.Path(f"/proc/{pid}/stat").read_text()
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    return stat.rsplit(")", 1)[1].split()[0] != "Z"
+
+
 class Mutate(unittest.TestCase):
     def test_good_test_kills_every_mutant(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -137,9 +146,7 @@ class Mutate(unittest.TestCase):
             alive = []
             for pid in pids:
                 for _ in range(40):
-                    try:
-                        os.kill(pid, 0)
-                    except ProcessLookupError:
+                    if not running(pid):
                         break
                     time.sleep(0.05)
                 else:
