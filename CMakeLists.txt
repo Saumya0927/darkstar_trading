@@ -25,3 +25,4 @@ include(cmake/identity.cmake)
 
 add_subdirectory(platform)
 add_subdirectory(testkit)
+add_subdirectory(darkstar/sample)
