@@ -1,54 +1,58 @@
 #include "darkstar/sample/Messages.h"
-#include <array>
-#include <cstdint>
-
 
 namespace darkstar::sample {
 namespace {
 
-void put_u64(std::span<std::byte> out, std::size_t at, std::uint64_t value) {
-    for (std::size_t i = 0; i < 8; ++i) {
-        out[at + i] = static_cast<std::byte>((value >> (8 * i)) & 0xFF);
+// Fixed size spans: an offset past the end fails to compile instead of writing past the array.
+void put_u64(std::span<std::byte, 8> out, std::uint64_t value) {
+    for (std::size_t i = 0; i < out.size(); ++i) {
+        out[i] = static_cast<std::byte>(value >> (8 * i));  // the cast keeps the lowest 8 bits
     }
 }
 
-std::uint64_t get_u64(std::span<const std::byte> in, std::size_t at) {
+std::uint64_t get_u64(std::span<const std::byte, 8> in) {
     std::uint64_t value = 0;
-    for (std::size_t i = 0; i < 8; ++i) {
-        value |= std::to_integer<std::uint64_t>(in[at + i]) << (8 * i);
+    for (std::size_t i = 0; i < in.size(); ++i) {
+        value |= std::to_integer<std::uint64_t>(in[i]) << (8 * i);
     }
     return value;
 }
 
-} //namespace
+} // namespace
 
-std::array<std::byte, 16> encode_ping(const Ping& ping){
-    std::array<std::byte, 16> bytes{ };
-    put_u64(bytes, 0, ping.sequence);
-    put_u64(bytes, 8, ping.sent);
+std::array<std::byte, ping_bytes> encode_ping(const Ping& ping) {
+    std::array<std::byte, ping_bytes> bytes{};
+    const std::span out{bytes};
+    put_u64(out.subspan<0, 8>(), ping.sequence);
+    put_u64(out.subspan<8, 8>(), ping.sent);
     return bytes;
 }
 
 std::optional<Ping> decode_ping(std::span<const std::byte> bytes) {
-    if (bytes.size() != 16) {
+    if (bytes.size() != ping_bytes) {
         return std::nullopt;
     }
-    return Ping{get_u64(bytes, 0), get_u64(bytes, 8)};
+    const auto in = bytes.first<ping_bytes>();
+    return Ping{.sequence = get_u64(in.subspan<0, 8>()), .sent = get_u64(in.subspan<8, 8>())};
 }
 
-std::array<std::byte, 24> encode_record(const Record& record) {
-    std::array<std::byte, 24> bytes{ };
-    put_u64(bytes, 0, record.sequence);
-    put_u64(bytes, 8, record.sent);
-    put_u64(bytes, 16, record.arrived);
+std::array<std::byte, record_bytes> encode_record(const Record& record) {
+    std::array<std::byte, record_bytes> bytes{};
+    const std::span out{bytes};
+    put_u64(out.subspan<0, 8>(), record.sequence);
+    put_u64(out.subspan<8, 8>(), record.sent);
+    put_u64(out.subspan<16, 8>(), record.arrived);
     return bytes;
 }
 
 std::optional<Record> decode_record(std::span<const std::byte> bytes) {
-    if (bytes.size() != 24) {
+    if (bytes.size() != record_bytes) {
         return std::nullopt;
     }
-    return Record{get_u64(bytes, 0), get_u64(bytes, 8), get_u64(bytes, 16)};
+    const auto in = bytes.first<record_bytes>();
+    return Record{.sequence = get_u64(in.subspan<0, 8>()),
+                  .sent = get_u64(in.subspan<8, 8>()),
+                  .arrived = get_u64(in.subspan<16, 8>())};
 }
 
-} //namespace darkstar::sample
+} // namespace darkstar::sample
