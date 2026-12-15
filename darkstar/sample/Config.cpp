@@ -64,7 +64,7 @@ std::optional<platform::Endpoint> parse_endpoint(std::string_view text) {
     return platform::Endpoint{.address = address, .port = static_cast<std::uint16_t>(*port)};
 }
 
-// An endpoint another program must reach, so the system may not pick its port.
+// An endpoint another program must reach so the system may not pick its port.
 std::optional<platform::Endpoint> parse_fixed_endpoint(std::string_view text) {
     const auto endpoint = parse_endpoint(text);
     if (!endpoint || endpoint->port == 0) {
