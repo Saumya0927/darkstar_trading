@@ -20,7 +20,9 @@ public:
 
     Clock& clock() noexcept { return clock_; }
     [[nodiscard]] const CorePlan& plan() const noexcept { return plan_; }
-    [[nodiscard]] std::expected<UdpSocket, Error> udp(Endpoint local);  // port 0: a free port
+    [[nodiscard]] std::expected<UdpSocket, Error> udp(Endpoint local);  // port 0 picks a free port
+    // Creates the file if missing and starts its flush helper on the off path cores.
+    // A failed open leaves an existing file as it was.
     [[nodiscard]] std::expected<File, Error> open_file(std::string_view path, bool truncate);
     [[nodiscard]] std::expected<std::uint64_t, Error> free_disk_bytes(std::string_view path) const;
 

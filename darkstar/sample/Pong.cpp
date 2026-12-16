@@ -28,10 +28,10 @@ platform::StepResult Pong::step() {
         if (datagram.size != ping_bytes) {
             continue;
         }
-        // A send fails for one sender alone (a full queue, a source port of 0): lose that answer, keep going.
+        // A failed send (full queue, source port 0) hurts only that sender, so skip it.
         (void)socket_.send(datagram.source, datagram.buffer.first(datagram.size));
     }
-    // A full batch may have left more waiting. Otherwise sleep until a ping wakes pong, with no polling.
+    // A full batch may have left more waiting. Otherwise sleep until a ping arrives.
     if (*received == batch) {
         return {.kind = platform::StepResult::Kind::worked, .wake = 0};
     }

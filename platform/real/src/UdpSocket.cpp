@@ -16,7 +16,7 @@
 namespace darkstar::platform {
 namespace {
 
-constexpr std::size_t max_batch = 32;  // the batch recvmmsg was measured at: 410 ns a datagram
+constexpr std::size_t max_batch = 32;
 constexpr std::size_t control_size = CMSG_SPACE(sizeof(timespec));
 
 std::int64_t timestamp_of(msghdr& header) noexcept {
@@ -38,8 +38,8 @@ sockaddr_in to_address(Endpoint endpoint) noexcept {
     return address;
 }
 
-// ICMP can tell a connected socket an earlier datagram was refused; the kernel reports that once, in
-// place of the next call's own result, and that call moved nothing. One retry gives its own result.
+// An ICMP error for an earlier datagram surfaces once, as the errno of the next call, which did
+// nothing. Retry once to get the call's own result.
 template <class Call>
 auto without_late_report(Call call) noexcept {
     bool retried = false;
@@ -59,7 +59,7 @@ auto without_late_report(Call call) noexcept {
     }
 }
 
-// false: the kernel's queue is full, so nothing was sent.
+// Maps a full send queue to false and any other failure to an Error.
 std::expected<bool, Error> send_result(ssize_t sent) noexcept {
     if (sent < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK || errno == ENOBUFS) {
@@ -72,8 +72,8 @@ std::expected<bool, Error> send_result(ssize_t sent) noexcept {
 
 }  // namespace
 
-// Built once per socket: every header points at its own address, iovec and control buffer. A call
-// then only writes the iovecs, and after it restores the lengths the kernel shortened.
+// Each header points at its own address, iovec and control buffer, so a receive only sets the
+// iovecs, then resets the lengths the kernel shortened.
 struct UdpSocket::Batch {
     std::array<mmsghdr, max_batch> messages{};
     std::array<iovec, max_batch> vectors{};
@@ -127,7 +127,7 @@ Endpoint UdpSocket::local() const noexcept { return local_; }
 
 std::uint64_t UdpSocket::truncated() const noexcept { return truncated_; }
 
-// The kernel's own count, exact and current; reading it costs nothing on the receive path.
+// Read on demand, so the receive path pays nothing for it.
 std::expected<std::uint64_t, Error> UdpSocket::dropped() const noexcept {
     std::array<std::uint32_t, SK_MEMINFO_VARS> info{};
     socklen_t size = sizeof info;
@@ -143,7 +143,7 @@ std::expected<std::size_t, Error> UdpSocket::receive_batch(std::span<Datagram> s
         return 0;
     }
     Batch& b = *batch_;
-    // Plain stores: cheaper than comparing first (empty poll 351 to 325 ns).
+    // Cheaper to always write than to check first.
     for (std::size_t i = 0; i < n; ++i) {
         b.vectors[i] = iovec{slots[i].buffer.data(), slots[i].buffer.size()};
     }
@@ -155,7 +155,7 @@ std::expected<std::size_t, Error> UdpSocket::receive_batch(std::span<Datagram> s
         }
         return std::unexpected(error_from_errno(errno, Error::Operation::receive));
     }
-    // A datagram arrives whole or not at all: one the kernel cut short is dropped and counted.
+    // Drop and count any datagram the kernel cut short, so callers only see whole ones.
     std::size_t whole = 0;
     for (std::size_t i = 0; i < static_cast<std::size_t>(got); ++i) {
         msghdr& h = b.messages[i].msg_hdr;
@@ -166,7 +166,7 @@ std::expected<std::size_t, Error> UdpSocket::receive_batch(std::span<Datagram> s
             slots[i].source =
                 Endpoint{ntohl(b.sources[i].sin_addr.s_addr), ntohs(b.sources[i].sin_port)};
         }
-        // The kernel shortened these to what it wrote; the next call needs the full sizes.
+        // The kernel shortened these. Restore them for the next call.
         h.msg_namelen = sizeof(sockaddr_in);
         h.msg_controllen = control_size;
         h.msg_flags = 0;

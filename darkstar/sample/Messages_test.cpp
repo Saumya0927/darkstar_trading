@@ -7,7 +7,7 @@
 namespace darkstar::sample {
 namespace {
 
-// Bytes below 0x80 and at or above it: a lost or sign extended top bit changes the result.
+// Bytes on both sides of 0x80, so a lost or sign extended top bit shows up.
 constexpr std::uint64_t low = 0x0102030405060708;
 constexpr std::uint64_t high = 0xF1F2F3F4F5F6F7F8;
 constexpr std::uint64_t other_high = 0x8182838485868788;

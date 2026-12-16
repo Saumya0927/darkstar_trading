@@ -158,8 +158,8 @@ class Mutate(unittest.TestCase):
         self.assertEqual(alive, [], "processes of the hung test are still running")
 
     def test_copies_see_the_original_build_headers(self):
-        # The copies leave out build/, so fixtures that need GoogleTest's headers would skip in
-        # every mutant; the tool hands the test the original build's headers instead.
+        # Copies leave out build/, so the tool passes the original build's GoogleTest headers
+        # through DARKSTAR_GTEST_INCLUDE.
         with tempfile.TemporaryDirectory() as tmp:
             root = make_tree(tmp, textwrap.dedent("""\
                 import os, sys

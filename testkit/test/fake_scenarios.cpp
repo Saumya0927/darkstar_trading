@@ -1,5 +1,4 @@
-// Scenarios for testing the seed runner: they pass, fail, crash, change result between runs,
-// and hang, without any simulation.
+// Fake scenarios for the seed runner tests. Each fakes one outcome without running a simulation.
 #include "darkstar/testkit/Scenario.h"
 
 #include <array>
@@ -25,7 +24,7 @@ ScenarioResult fail(std::uint64_t seed, const std::string& log) {
 
 [[noreturn]] ScenarioResult crash(std::uint64_t, const std::string&) { std::abort(); }
 
-// Fails the first time, passes once its marker exists: a planted non deterministic run.
+// Fails the first run and passes the next, using a marker file.
 ScenarioResult flaky(std::uint64_t seed, const std::string& log) {
     const char* dir = std::getenv("DARKSTAR_FAKE_DIR");  // NOLINT(concurrency-mt-unsafe): one thread
     const std::filesystem::path marker = std::filesystem::path(dir != nullptr ? dir : ".") / "flaky-marker";
@@ -36,8 +35,7 @@ ScenarioResult flaky(std::uint64_t seed, const std::string& log) {
     return pass(seed, log);
 }
 
-// Fails both times with the same exit code but a different event log hash the second time: a
-// non determinism only the result line shows.
+// Fails both times, with a different hash the second time.
 ScenarioResult hash_drift(std::uint64_t seed, const std::string& log) {
     const char* dir = std::getenv("DARKSTAR_FAKE_DIR");  // NOLINT(concurrency-mt-unsafe): one thread
     const std::filesystem::path marker = std::filesystem::path(dir != nullptr ? dir : ".") / "drift-marker";
@@ -48,8 +46,7 @@ ScenarioResult hash_drift(std::uint64_t seed, const std::string& log) {
     return result;
 }
 
-// Fails at once, but takes 1.5 s when it writes its whole event log, as a confirming run does:
-// longer than its 1 s limit.
+// Takes 1.5 s when writing a log, past its 1 s limit but within a confirming run's 3 s.
 ScenarioResult slow_confirm(std::uint64_t seed, const std::string& log) {
     if (!log.empty()) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));
@@ -57,10 +54,9 @@ ScenarioResult slow_confirm(std::uint64_t seed, const std::string& log) {
     return fail(seed, log);
 }
 
-// Ends the way the hung step watchdog ends a run: exit code 3.
+// Exits 3, as the hung step watchdog does.
 [[noreturn]] ScenarioResult watchdog(std::uint64_t, const std::string&) { std::_Exit(3); }
 
-// Fails after half a second, both times it runs.
 ScenarioResult slow_fail(std::uint64_t seed, const std::string& log) {
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
     return fail(seed, log);

@@ -10,7 +10,7 @@ if(found EQUAL 0 AND top STREQUAL "${SOURCE}")
   if(NOT head EQUAL 0)
     set(commit "no-commits")
   endif()
-  # --no-optional-locks: reading the status must never write the repository's index.
+  # --no-optional-locks keeps a build from writing the repository's index.
   execute_process(COMMAND git --no-optional-locks -C "${SOURCE}" status --porcelain
                   OUTPUT_VARIABLE changes ERROR_QUIET)
   if(changes)

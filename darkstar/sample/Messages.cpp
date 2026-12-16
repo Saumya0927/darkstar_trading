@@ -3,7 +3,7 @@
 namespace darkstar::sample {
 namespace {
 
-// Fixed size spans: an offset past the end fails to compile instead of writing past the array.
+// Fixed size spans make an out of range offset a compile error.
 void put_u64(std::span<std::byte, 8> out, std::uint64_t value) {
     for (std::size_t i = 0; i < out.size(); ++i) {
         out[i] = static_cast<std::byte>(value >> (8 * i));  // the cast keeps the lowest 8 bits

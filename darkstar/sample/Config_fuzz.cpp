@@ -1,5 +1,5 @@
-// Any command line, as words separated by zero bytes: a configuration the parsers accept keeps
-// every limit, and written back out it parses to the same values.
+// The input is a command line with zero bytes between words. An accepted config must stay in
+// its limits and parse to the same values when written back out.
 #include "darkstar/sample/Config.h"
 
 #include <cstddef>

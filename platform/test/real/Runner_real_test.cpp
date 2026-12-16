@@ -30,7 +30,6 @@ using std::chrono::steady_clock;
 
 Ticks ms_to_ticks(const Clock& clock, std::uint64_t ms) { return clock.ticks_per_second() * ms / 1000; }
 
-// Requests wake_at 2 ms ahead, 200 times; counts steps that came before their requested time.
 struct Punctual {
     Clock& clock;
     Program& program;
@@ -60,7 +59,6 @@ TEST(RealRunner, NeverStepsBeforeWakeAt) {
     EXPECT_EQ(early.load(), 0);
 }
 
-// Sleeps until 10 s from now unless data arrives on its registered socket.
 struct Listener {
     Clock& clock;
     Program& program;
@@ -103,11 +101,10 @@ TEST(RealRunner, RegisteredDataWakesASleeper) {
     });
     EXPECT_EQ(runner.run(), 0);
     sender.join();
-    // Woken by the data, not its 10 s wake time; how soon depends on the machine's load.
+    // Well before the 10 s wake time. Load decides how soon, so the bound is loose.
     EXPECT_LT(arrived.load() - sent.load(), ms_to_ticks(machine.clock(), 5'000));
 }
 
-// Sleeps until far in the future, counting its steps.
 struct FarSleeper {
     Clock& clock;
     std::atomic<int>& steps;
@@ -118,7 +115,6 @@ struct FarSleeper {
     }
 };
 
-// Stops the program with each code in turn once its delay has passed.
 struct Stopper {
     Clock& clock;
     Program& program;
@@ -159,7 +155,6 @@ TEST(RealRunner, FirstStopWins) {
     EXPECT_EQ(runner.run(), 7);
 }
 
-// Records the core of every step.
 struct CoreWatcher {
     Program& program;
     std::vector<int>& cores;
@@ -176,7 +171,7 @@ TEST(RealRunner, HotThreadRunsOnItsCore) {
     Machine machine{CorePlan{}};
     Runner runner{machine};
     std::vector<int> cores;
-    // A core other than the test thread's own, so the thread can only be there by being pinned.
+    // Not the test thread's own core, so stepping there proves the pin.
     const int core = testkit::other_allowed_core(sched_getcpu());
     if (core < 0) {
         GTEST_SKIP() << "this process may run on one CPU only";
@@ -200,7 +195,6 @@ TEST(RealRunner, PinFailureReturnsOne) {
     EXPECT_EQ(steps.load(), 0);
 }
 
-// Asks for a time already past once, then records how soon it was stepped again.
 struct LateAsker {
     Clock& clock;
     Program& program;
@@ -225,7 +219,7 @@ TEST(RealRunner, WakeAtPastStepsAgainPromptly) {
     runner.emplace<LateAsker>(Placement::off_path, testkit::first_allowed_core(),
                               machine.clock(), runner.program(), gap);
     EXPECT_EQ(runner.run(), 0);
-    // Stepped again, not left to sleep on a wait that wrapped around.
+    // A past wake time must not wrap into a huge unsigned wait.
     EXPECT_LT(gap.load(), ms_to_ticks(machine.clock(), 1'000));
 }
 
@@ -251,12 +245,11 @@ TEST(RealRunner, WaitNsRoundsUpAndSaturates) {
     EXPECT_EQ(detail::wait_ns(99, 100, rate), 0U);
     EXPECT_EQ(detail::wait_ns(101, 100, rate), 1U);  // never rounds a wait down to nothing
     EXPECT_EQ(detail::wait_ns(rate, 0, rate), 1'000'000'000U);
-    // Past 2^64 / 10^9 ticks a 64 bit product would wrap; the wait is still exact.
+    // Past 2^64 / 10^9 ticks, ticks times 10^9 overflows 64 bits.
     EXPECT_EQ(detail::wait_ns(18'446'744'074ULL, 0, rate), 7'704'119'644ULL);
     EXPECT_EQ(detail::wait_ns(~Ticks{0}, 0, rate), detail::longest_wait_ns);
 }
 
-// A hot counter; two of them on different threads must never share a cache line.
 struct HotCounter {
     Program& program;
     std::uint64_t count = 0;
@@ -281,8 +274,7 @@ TEST(RealRunner, ComponentsNeverShareACacheLine) {
     EXPECT_NE(line(&a.count), line(&b.count));
 }
 
-// A hot core belongs to one thread: a second hot component there, or the core's use by off path
-// threads, would halt it for milliseconds at a time.
+// Another hot component or the off path threads on a hot core would preempt it for milliseconds.
 TEST(RealRunner, SharedHotCoreIsRefused) {
     const int core = testkit::first_allowed_core();
     {
@@ -304,7 +296,6 @@ TEST(RealRunner, SharedHotCoreIsRefused) {
     }
 }
 
-// Returns idle until 100 ms have passed, counting its steps.
 struct IdleCounter {
     Clock& clock;
     Program& program;
@@ -319,7 +310,7 @@ struct IdleCounter {
     }
 };
 
-// An idle component is stepped again after about 1 ms, so in 100 ms it steps dozens of times.
+// An idle component waits 1 ms, so 100 ms should give well over 20 steps.
 TEST(RealRunner, IdleComponentStepsAgainSoon) {
     Machine machine{CorePlan{}};
     Runner runner{machine};
@@ -331,7 +322,6 @@ TEST(RealRunner, IdleComponentStepsAgainSoon) {
     EXPECT_GE(steps, 20);
 }
 
-// Stops with a code a process exit status cannot hold.
 struct BadStopper {
     Program& program;
     StepResult step() {
@@ -340,7 +330,7 @@ struct BadStopper {
     }
 };
 
-// 300 would wrap to 44 in an exit status; a debug build stops on it, a release build reports 255.
+// 300 would wrap to 44 as an exit status. Debug builds assert, release builds return 255.
 TEST(RealRunner, ExitCodeOutOfRange) {
 #ifdef DARKSTAR_ASSERTIONS
     GTEST_FLAG_SET(death_test_style, "threadsafe");
@@ -360,7 +350,7 @@ TEST(RealRunner, ExitCodeOutOfRange) {
 #endif
 }
 
-// A helper process: its stderr goes to a file the test reads after it exits.
+// A runner_helper process, its stderr captured to a file.
 struct Child {
     pid_t pid = -1;
     std::string stderr_path;
@@ -389,7 +379,7 @@ Child spawn_helper(const std::vector<std::string>& args) {
     return child;
 }
 
-// Waits up to limit for the child; returns its wait status, or -1 if it is still running.
+// Returns the child's wait status, or -1 if it is still running after limit.
 int wait_for(const Child& child, milliseconds limit) {
     const auto deadline = steady_clock::now() + limit;
     int status = 0;
@@ -428,7 +418,7 @@ bool wait_for_file(const std::string& path) {
 TEST(RealRunner, TermWithFileReturnsZero) {
     const testkit::ScratchDir dir("runner-term");
     Child child = spawn_helper({"--mode", "term-with-file", "--dir", dir.path(), "--flag", dir.file("flag")});
-    // Signal only once the helper holds its file and steps, so the file helper thread exists.
+    // Wait for the loop to start, so the file's helper thread exists when SIGTERM lands.
     ASSERT_TRUE(wait_for_file(dir.file("flag.ready"))) << "the helper never started its loop";
     kill(child.pid, SIGTERM);
     const int status = wait_for(child, milliseconds(1000));
@@ -462,7 +452,7 @@ TEST(RealRunner, StopContinueKeepsRunning) {
     std::remove(flag.c_str());
     std::remove(ready.c_str());
     Child child = spawn_helper({"--mode", "stop-cont", "--flag", flag});
-    // Stop it only once it is in its loop, waiting inside epoll, not still starting up.
+    // Stop it while it waits in epoll, after startup.
     const auto deadline = steady_clock::now() + std::chrono::seconds(10);
     while (access(ready.c_str(), F_OK) != 0 && steady_clock::now() < deadline) {
         std::this_thread::sleep_for(milliseconds(5));
@@ -488,6 +478,7 @@ TEST(RealRunner, StopContinueKeepsRunning) {
 
 TEST(RealRunner, TermBeforeRunStopsWithZero) {
     Child child = spawn_helper({"--mode", "term-before-run"});
+    // The helper spends 200 ms in assemble, so SIGTERM lands before run().
     std::this_thread::sleep_for(milliseconds(100));
     kill(child.pid, SIGTERM);
     const int status = wait_for(child, milliseconds(1500));

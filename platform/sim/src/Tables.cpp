@@ -8,8 +8,7 @@ namespace darkstar::platform {
 
 namespace {
 
-// Link delay, from 5 us to 1 ms with most draws near the low end; the shape between the ends is
-// a choice.
+// One way link delay, 5 us to 1 ms and mostly near the low end. A modelling choice, not measured.
 constexpr std::array<QuantilePoint, 5> link_delay{{
     {0, 5'000},
     {500'000'000, 10'000},
@@ -18,8 +17,7 @@ constexpr std::array<QuantilePoint, 5> link_delay{{
     {1'000'000'000, 1'000'000},
 }};
 
-// Small durable writes as measured on the development machine: p50 2.0 to 2.2 ms, p99 3.0 to
-// 3.6 ms, longest 7.3 ms.
+// Small durable write times measured on an 8 core Xeon Platinum 8260 VM.
 constexpr std::array<QuantilePoint, 5> flush{{
     {0, 1'800'000},
     {500'000'000, 2'100'000},
@@ -28,9 +26,8 @@ constexpr std::array<QuantilePoint, 5> flush{{
     {1'000'000'000, 7'300'000},
 }};
 
-// Freeze lengths as measured on the development machine, 3,960 freezes a minute over 1,332
-// minutes: the longest in a minute has a median of
-// 239 us and a p99 of 2.5 ms, 5 ms or more in 5 minutes of 1,332, at most 26.5 ms.
+// Freeze lengths measured on an 8 core Xeon Platinum 8260 VM, 3,960 a minute. The tail points
+// turn the measured worst freeze per minute into per freeze quantiles.
 constexpr std::array<QuantilePoint, 7> freeze{{
     {0, 10'000},
     {900'000'000, 20'000},
@@ -41,8 +38,7 @@ constexpr std::array<QuantilePoint, 7> freeze{{
     {1'000'000'000, 26'500'000},
 }};
 
-// Gaps between freezes: exponential with a mean of 1/66 s, the measured rate of gaps above
-// 10 us on a shielded core; points of -ln(1 - p) / 66 computed offline.
+// Exponential gaps at the measured 66 freezes a second. Each point is -ln(1 - p) / 66 s.
 constexpr std::array<QuantilePoint, 31> freeze_gap{{
     {0, 0},
     {50'000'000, 777'171},

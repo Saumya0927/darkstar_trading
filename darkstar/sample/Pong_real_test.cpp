@@ -40,7 +40,7 @@ Answer from(platform::Endpoint pong, std::span<const std::byte> bytes) {
     return Answer{.from = pong, .bytes = {bytes.begin(), bytes.end()}};
 }
 
-// Everything waiting on the socket; a run of empty polls means nothing more is on its way.
+// Everything waiting on the socket. 100 empty polls in a row means nothing more is coming.
 std::vector<Answer> drain(platform::UdpSocket& socket) {
     std::vector<Answer> answers;
     std::array<std::array<std::byte, 2048>, 8> storage{};
@@ -71,8 +71,8 @@ TEST(Pong, SleepsUntilAPingArrives) {
     EXPECT_EQ(result.wake, std::numeric_limits<platform::Ticks>::max());
 }
 
-// The real receive drops a datagram the kernel cut short and moves the later slots, buffers and
-// all, into its place: the answers must still be the right bytes, each to its own sender.
+// Fillers over 16 bytes get truncated, and receive drops them by moving later slots and their
+// buffers up. Each answer must still carry the right bytes back to its own sender.
 TEST(Pong, AnswersOnlyPingsEachToItsSender) {
     Rig rig;
     auto pong_socket = rig.machine.udp(any_loopback_port);
@@ -127,7 +127,6 @@ TEST(Pong, FailedReceiveStopsPong) {
     faults::recvmmsg_failures = 0;
 }
 
-// A failed answer belongs to its sender alone: pong drops it and answers the next ping.
 TEST(Pong, FailedSendLeavesPongAnswering) {
     Rig rig;
     auto pong_socket = rig.machine.udp(any_loopback_port);

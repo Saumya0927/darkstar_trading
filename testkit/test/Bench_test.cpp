@@ -15,7 +15,6 @@ std::vector<double> one_to(std::size_t n) {
     return v;
 }
 
-// With too few samples a tail percentile is only the maximum or near it, so it is not reported.
 TEST(Bench, TailNeedsEnoughSamples) {
     EXPECT_TRUE(std::isnan(tail_percentile(one_to(99), 0.99)));
     EXPECT_TRUE(std::isnan(tail_percentile(one_to(999), 0.999)));

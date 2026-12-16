@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# The measurement method: in one session, eight runs of the null control alternating with
-# eight runs of the subject, pinned to one core.
+# Runs the null control and the subject eight times each, alternating, pinned to one core.
 #   scripts/bench.sh <binary> <name> [core] [samples]
 #   scripts/bench.sh --self-test [binary]   the harness against itself
 set -euo pipefail
@@ -34,8 +33,8 @@ for label, i in (("p50", 0), ("p99", 1), ("p99.9", 2)):
 c = [v[0] for v in side["control"]]
 s = [v[0] for v in side["subject"]]
 shown = min(s) > max(c) or max(s) < min(c)
-# Two identical system call benchmarks have shown "different" by 1.3 ns of 340 in one session of
-# three, so a difference under 1 percent needs a second session before anything rests on it.
+# Identical benchmarks can show a difference under 1 percent, so one that small needs a second
+# session.
 small = abs(statistics.median(s) - statistics.median(c)) < 0.01 * statistics.median(c)
 if not shown:
     print("verdict: no difference")

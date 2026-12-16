@@ -18,9 +18,9 @@ namespace detail {
 namespace {
 
 constexpr std::int64_t never = std::numeric_limits<std::int64_t>::max();
-constexpr std::int64_t hot_base_ns = 100;      // the floor of a step on the hot path
-constexpr std::int64_t off_path_base_ns = 1000;  // and off it
-constexpr std::int64_t hot_idle_ns = 10'000;     // a spinning hot component, stepped again
+constexpr std::int64_t hot_base_ns = 100;      // fixed cost of each hot step
+constexpr std::int64_t off_path_base_ns = 1000;  // and of each off path step
+constexpr std::int64_t hot_idle_ns = 10'000;     // idle hot components spin, so step them soon
 constexpr std::int64_t idle_ns = 1'000'000;
 
 // Lambdas, so the heap operations inline the comparison.
@@ -182,8 +182,8 @@ void WorldState::emit(EventKind kind, std::uint32_t machine, std::uint32_t progr
     record.program = program == none ? no_component : programs[program].index;
     record.component = component == none ? no_component : components[component].index;
     record.kind = static_cast<std::uint16_t>(kind);
-    // Every held event is at now_ns or later, and every later emit is too: an event at now_ns,
-    // with nothing held at now_ns, is already in its final place.
+    // Nothing held or emitted later can be earlier than now_ns, so if nothing is held at now_ns
+    // this event is already in order and skips the hold.
     if (looping_ && time == now_ns &&
         (held_head_ == held_.size() || held_[held_head_].record.time_ns > time) &&
         (held_late_.empty() || held_late_.front().record.time_ns > time)) {
@@ -284,8 +284,8 @@ void WorldState::release_before(std::int64_t time) {
 
 bool WorldState::all_stopped() const { return stopped_programs_ == programs.size(); }
 
-// Equal times are broken by the seed, drawn by the component's index and its own step count, so
-// other components' steps never shift these draws; equal draws go to the lower index.
+// Equal start times are broken by a seeded draw keyed by the component and its own step count,
+// so other components' steps never shift it.
 std::uint64_t WorldState::tie_of(std::uint32_t id) {
     const std::uint64_t count = components.data()[id].steps;
     if (tie_steps_.data()[id] != count + 1) [[unlikely]] {
@@ -345,7 +345,7 @@ void WorldState::rebuild_index() {
     index_dirty_ = false;
 }
 
-// The core's next component: its members share the core's free time, so one pass finds it.
+// Members share the core's free time, so one pass finds the core's next component.
 void WorldState::scan_core(std::uint32_t core_slot) {
     const CoreState& core = cores[core_slot];
     const ComponentState* const comps = components.data();
@@ -444,7 +444,7 @@ std::size_t WorldState::next_freeze(std::int64_t& at) const {
     return pick;
 }
 
-// Freezes take effect between steps: one that falls inside a step starts when the step ends.
+// A freeze that falls inside a step starts when the step ends.
 void WorldState::apply_freeze(CoreState& core) {
     const std::uint64_t entity = core_entity(core);
     const std::int64_t begin = std::max(core.next_freeze_ns, core.free_ns);
@@ -501,8 +501,8 @@ void WorldState::run_step(std::uint32_t id) {
     maybe_early_step(id, end);
 }
 
-// Now and then the seed steps a waiting component before its time; the chance and the choice
-// are drawn from the sequence of the component that just stepped.
+// Sometimes steps a waiting component before its time, as a real wait can end early. The chance
+// and the pick are keyed by the component that just stepped.
 void WorldState::maybe_early_step(std::uint32_t after, std::int64_t at) {
     const std::uint64_t index = components[after].steps;
     if (early_ppm_ == 0 ||
@@ -528,7 +528,7 @@ void WorldState::maybe_early_step(std::uint32_t after, std::int64_t at) {
 
 void WorldState::run() {
     started = true;
-    // As in production: a hot thread spins on its core, so nothing else on its machine may use it.
+    // A hot component spins on its core, so nothing else on that machine may share the core.
     for (const ComponentState& c : components) {
         if (c.placement != Placement::hot) {
             continue;
@@ -544,7 +544,7 @@ void WorldState::run() {
     }
     looping_ = true;
     while (failures.empty() && !all_stopped()) {
-        // One writer: a plain store, not a locked read, modify and write.
+        // Single writer, so a load and store replace a locked fetch_add.
         progress.store(progress.load(std::memory_order_relaxed) + 1, std::memory_order_release);
         std::int64_t step_at = never;
         const std::uint32_t pick = pick_component(step_at);

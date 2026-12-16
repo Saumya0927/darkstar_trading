@@ -1,5 +1,4 @@
-// The seam's performance budget: each operation against its null control, the bare system call
-// or instruction it wraps.
+// Each seam operation timed against the bare system call or instruction it wraps.
 #include "darkstar/platform/File.h"
 #include "darkstar/platform/Machine.h"
 #include "darkstar/platform/Runner.h"
@@ -28,7 +27,7 @@
 
 namespace {
 
-// A benchmark whose runner refuses to start would measure nothing; stop loudly instead.
+// A runner that refuses to start would leave the benchmark measuring nothing.
 void must_run(darkstar::platform::Runner& runner) {
     if (const int code = runner.run(); code != 0) {
         std::fprintf(stderr, "the runner stopped with exit code %d\n", code);
@@ -39,7 +38,7 @@ void must_run(darkstar::platform::Runner& runner) {
 using namespace darkstar::platform;
 using namespace darkstar::testkit;
 
-// File helpers on core 4, off the measured core 5, as production keeps them off the hot cores.
+// File helper threads on core 4, off core 5 where scripts/bench.sh measures, as in production.
 Machine& machine() {
     static Machine m{CorePlan{{4}}};
     return m;
@@ -47,7 +46,7 @@ Machine& machine() {
 
 volatile std::uint64_t sink = 0;
 
-// clock_now: Clock::now() against a bare rdtsc, 1,000 reads per sample.
+// Clock::now() per read, 1,000 reads a sample.
 void clock_now(std::span<double> samples) {
     Clock& clock = machine().clock();
     for (double& s : samples) {
@@ -73,7 +72,6 @@ void bare_rdtsc(std::span<double> samples) {
     }
 }
 
-// receive_batch: 32 datagrams of 60 bytes waiting, received in one call, ns per packet.
 constexpr std::size_t batch = 32;
 
 struct Loopback {
@@ -87,6 +85,7 @@ struct Loopback {
     }
 };
 
+// 32 waiting datagrams of 60 bytes taken in one call, ns per datagram.
 void receive_batch(std::span<double> samples) {
     static Loopback pair;
     std::vector<std::array<std::byte, 2048>> storage(batch);
@@ -113,7 +112,7 @@ void drain(UdpSocket& socket) {
     }
 }
 
-// 32 sends of 60 bytes over loopback per sample, per send.
+// 32 sends of 60 bytes over loopback a sample, ns per send.
 void send(std::span<double> samples) {
     static Loopback pair;
     const std::array<std::byte, 60> payload{};
@@ -186,8 +185,7 @@ void bare_connected_send(std::span<double> samples) {
     }
 }
 
-// The bare call, optionally followed by the same per datagram reads the seam does: the kernel
-// timestamp from the control message and the source address.
+// Bare recvmmsg, optionally followed by the seam's reads of each timestamp and source address.
 void recvmmsg_then(std::span<double> samples, bool parse) {
     static Loopback pair;
     const int fd = static_cast<int>(pair.in.wake_id().value);
@@ -224,8 +222,7 @@ void recvmmsg_then(std::span<double> samples, bool parse) {
 
 void bare_recvmmsg(std::span<double> samples) { recvmmsg_then(samples, false); }
 
-// The same work as the seam inside the timed region: build each header, call, read each
-// timestamp and source. The fair control for receive_batch.
+// Like recvmmsg_parsed, but builds the headers inside the timed region as receive_batch does.
 void recvmmsg_built_and_parsed(std::span<double> samples) {
     static Loopback pair;
     const int fd = static_cast<int>(pair.in.wake_id().value);
@@ -259,7 +256,7 @@ void recvmmsg_built_and_parsed(std::span<double> samples) {
     }
 }
 
-// Polling a socket with nothing waiting, 100 calls per sample: what a hot component pays while idle.
+// What a hot component pays per poll while idle, 100 empty polls a sample.
 void empty_poll(std::span<double> samples) {
     static Loopback pair;
     std::vector<std::array<std::byte, 2048>> storage(batch);
@@ -276,7 +273,7 @@ void empty_poll(std::span<double> samples) {
     }
 }
 
-// The bare call with its headers built once, outside the timed region: the floor for a poll.
+// Bare recvmmsg with its headers built once, outside the timed region.
 void empty_poll_bare(std::span<double> samples) {
     static Loopback pair;
     const int fd = static_cast<int>(pair.in.wake_id().value);
@@ -300,7 +297,7 @@ void empty_poll_bare(std::span<double> samples) {
 }
 void recvmmsg_parsed(std::span<double> samples) { recvmmsg_then(samples, true); }
 
-// hot_pass: the runner's hot loop around an empty step against a bare loop, ns per pass.
+// An empty step, so hot_pass times only the runner's hot loop.
 struct Empty {
     Program& program;
     std::uint64_t& steps;
@@ -327,14 +324,13 @@ void hot_pass(std::span<double> samples) {
     }
 }
 
-// The same component on the heap, its counter in memory as the runner's is, stepped without the
-// stop check: the difference is what the hot loop adds.
+// Steps the same heap component in a plain loop. Its gap to hot_pass is the runner's cost.
 void bare_loop(std::span<double> samples) {
     for (double& s : samples) {
         Runner runner{machine()};
         auto steps = std::make_unique<std::uint64_t>(0);
         auto empty = std::make_unique<Empty>(Empty{runner.program(), *steps, passes});
-        asm volatile("" : : "r"(empty.get()) : "memory");  // the component escapes, as in the runner
+        asm volatile("" : : "r"(empty.get()) : "memory");  // escape it, as the runner does
         const std::uint64_t start = ticks_start();
         while (*steps < passes) {
             empty->step();
@@ -343,7 +339,7 @@ void bare_loop(std::span<double> samples) {
     }
 }
 
-// append and flush use a file on the real disk under build/, never the RAM disk /tmp.
+// On the real disk under build/, since /tmp may be a RAM disk.
 std::string disk_path(const char* name) {
     return std::string(DARKSTAR_BENCH_DIR) + "/" + name + "-" + std::to_string(getpid());
 }
@@ -363,8 +359,8 @@ void append(std::span<double> samples) {
 }
 
 void bare_write(std::span<double> samples) {
-    // A second, idle thread, as the subject's process has its flush helper: once a process has
-    // several threads, every write takes the file position lock.
+    // An idle thread to match File's helper, since writes take the file position lock only in
+    // a process with more than one thread.
     std::promise<void> release;
     std::thread idle([future = release.get_future()]() mutable { future.wait(); });
     const std::string path = disk_path("write");
@@ -418,7 +414,7 @@ void bare_fdatasync(std::span<double> samples) {
     unlink(path.c_str());
 }
 
-// wake_lateness: how late an off path step comes after a wake_at 1 ms ahead.
+// How late an off path step runs after a wake_at 1 ms ahead.
 struct Sleeper {
     Clock& clock;
     Program& program;
@@ -447,7 +443,7 @@ void wake_lateness(std::span<double> samples) {
 }
 
 void bare_nanosleep(std::span<double> samples) {
-    prctl(PR_SET_TIMERSLACK, 1UL, 0UL, 0UL, 0UL);
+    prctl(PR_SET_TIMERSLACK, 1UL, 0UL, 0UL, 0UL);  // the same slack the runner sets
     for (double& s : samples) {
         const Ticks asked = __rdtsc() + machine().clock().ticks_per_second() / 1000;
         const timespec one_ms{0, 1'000'000};

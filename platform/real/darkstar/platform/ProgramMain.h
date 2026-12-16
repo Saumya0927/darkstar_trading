@@ -14,15 +14,14 @@
 
 namespace darkstar::platform {
 
-// Blocks SIGINT and SIGTERM in the calling thread; every thread created later inherits it.
+// Blocks SIGINT and SIGTERM here and in later threads, so the runner reads them from a signalfd.
 void block_stop_signals() noexcept;
-void report_usage(const std::string& message) noexcept;  // to stderr: the command line was wrong
-void report_help(const std::string& message) noexcept;   // to stdout: the usage was asked for
+void report_usage(const std::string& message) noexcept;  // to stderr, for a bad command line
+void report_help(const std::string& message) noexcept;   // to stdout, for --help
 void report_failure(const Error& error) noexcept;
 
-// A real program's main: block the stop signals before anything exists, parse, assemble, run.
-// A parser answers a command line of only --help with its usage line, as its error; --help
-// anywhere prints that line to stdout and exits 0, and any other parse error exits 2.
+// Returns 0 for --help, 2 on a parse error, 1 if assemble fails, else the runner's exit code.
+// parse must fail on a lone --help with the usage line as its error. That's what --help prints.
 template <class Config>
 int program_main(int argc, char** argv,
                  std::expected<Config, std::string> (*parse)(std::span<char* const> args),

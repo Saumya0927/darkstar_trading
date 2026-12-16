@@ -52,8 +52,8 @@ Ticks ticks(const Clock& clock, std::int64_t ns) {
                               1'000'000'000U);
 }
 
-// Asks to run again a period after each on-time step; records for every step whether it came
-// before its time. Only on-time steps count toward the limit.
+// Asks to wake every `period_ns` and records whether each step came early.
+// Only on-time steps count toward `limit`.
 struct Waiter {
     Clock& clock;
     Program& program;
@@ -151,7 +151,7 @@ TEST(Scheduler, OneCoreNeverOverlaps) {
     Machine& m = world.add_machine("m1");
     world.start(m, "p", assemble_busy, BusyConfig{{0, 0, 1}, 2000});
     testkit::run_world(world);
-    // Components 0 and 1 share core 0; their step intervals must never overlap.
+    // Components 0 and 1 share core 0, so their steps must never overlap.
     std::vector<std::pair<std::int64_t, std::int64_t>> intervals;
     std::map<std::uint16_t, std::int64_t> open;
     for (const Seen& s : recorder.events) {
@@ -182,14 +182,14 @@ TEST(Scheduler, TimeJumpsToTheNextEvent) {
     const auto steps = recorder.of(EventKind::step_start).size();
     const auto early_marks = recorder.of(EventKind::early_step).size();
     EXPECT_LE(steps - early_marks, 11U);
-    // Ten periods of one second on the machine's own counter: a fast machine measures them short.
+    // The ten 1 s periods run on this machine's counter, which drifts from true time.
     const double rate = static_cast<double>(MachineClock(seed, 0).rate());
     const double ten_periods = 10e9 * static_cast<double>(MachineClock::nominal_ticks_per_second) / rate;
     EXPECT_GE(static_cast<double>(result.end_ns), ten_periods - 1e6);
     EXPECT_LE(static_cast<double>(result.end_ns), ten_periods + 1e8);
 }
 
-// Returns idle each step; stops after a few.
+// Returns idle every step and stops its program after six.
 struct Idler {
     Clock& clock;
     Program& program;
@@ -212,7 +212,7 @@ std::expected<void, Error> assemble_idler(Machine& m, Runner& r, const Placement
     return {};
 }
 
-// The gaps between consecutive step starts, leaving out any that a freeze or early step touched.
+// Gaps between step starts, skipping any that a freeze or early step disturbed.
 std::vector<std::int64_t> clean_gaps(const Recorder& recorder) {
     std::vector<std::int64_t> gaps;
     const Seen* previous = nullptr;
@@ -233,6 +233,7 @@ std::vector<std::int64_t> clean_gaps(const Recorder& recorder) {
 }
 
 TEST(Scheduler, IdleRetryTimes) {
+    // Each gap is the step's base cost plus the idle wait for its placement.
     for (const auto [placement, expected] : {std::pair{Placement::off_path, 1'000 + ms},
                                              std::pair{Placement::hot, std::int64_t{100 + 10'000}}}) {
         Recorder recorder;
@@ -248,7 +249,7 @@ TEST(Scheduler, IdleRetryTimes) {
     }
 }
 
-// Asks once for a counter value already past, then stops.
+// Asks to wake at a counter value already past, and stops on its second step.
 struct LateAsker {
     Clock& clock;
     Program& program;
@@ -281,7 +282,7 @@ TEST(Scheduler, WakeAtPastIsReadyAtOnce) {
     }
 }
 
-// Reports work without touching the seam: breaks the step contract.
+// Reports work without touching the seam, which breaks the step contract.
 struct Lazy {
     StepResult step() { return {StepResult::Kind::worked, 0}; }
 };
@@ -302,7 +303,6 @@ TEST(Scheduler, WorkedWithoutSeamCallFails) {
     EXPECT_NE(result.failures[0].find("m1/p/Lazy"), std::string::npos);
 }
 
-// A step that never returns.
 struct Spinner {
     StepResult step() {
         volatile bool forever = true;
@@ -329,7 +329,7 @@ TEST(Scheduler, HungStepFailsTheRun) {
         testing::ExitedWithCode(3), "hung step: m1/p/Spinner");
 }
 
-// Adds components from inside its own step: enough of them that the world's table must grow.
+// Adds 64 components from inside its step, enough to make the world's table grow.
 struct Grower {
     Clock& clock;
     Runner& runner;
@@ -347,8 +347,7 @@ std::expected<void, Error> assemble_grower(Machine& m, Runner& r, const Placemen
     return {};
 }
 
-// Programs are assembled before the run; a component added by a step would move the table the
-// running step still points into.
+// Growing the component table would move it under the step that is still running.
 TEST(Scheduler, AddingAComponentDuringAStepIsABug) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
     EXPECT_DEATH(
@@ -367,7 +366,7 @@ std::expected<void, Error> assemble_two_hot(Machine& m, Runner& r, const Placeme
     return {};
 }
 
-// A hot core belongs to one thread in production; the simulation refuses the setup too.
+// In production a hot core belongs to a single thread.
 TEST(Scheduler, SharedHotCoreFailsTheRun) {
     World world(config(testkit::seed(), second));
     Machine& m = world.add_machine("m1");
@@ -516,7 +515,6 @@ TEST(Scheduler, FreezesFallBetweenSteps) {
     }
 }
 
-// Stops its program twice; the first code must stand.
 struct DoubleStop {
     Clock& clock;
     Program& program;
@@ -602,7 +600,6 @@ TEST(Scheduler, SinkGetsTheWholeLog) {
     EXPECT_EQ(hash, world.events().hash());
 }
 
-// Reads the clock, sends one datagram, reads the clock again, then stops its program.
 struct ReadSendRead {
     Clock& clock;
     Program& program;
@@ -626,8 +623,8 @@ std::expected<void, Error> assemble_read_send_read(Machine& m, Runner& r, const 
     return {};
 }
 
-// Two machines step at the same instant, one after the other. Their second clock readings fall at
-// the same later time, and must reach the log in the order the steps ran, not in any other.
+// Both machines step at the same instant, so their second readings tie too.
+// The tie must break by the order the steps ran.
 TEST(Scheduler, EqualTimesKeepTheOrderEventsHappened) {
     for (std::uint64_t seed = 1; seed <= 10; ++seed) {
         Recorder recorder;
@@ -676,8 +673,7 @@ std::expected<void, Error> assemble_boss(Machine& m, Runner& r, const BossConfig
     return {};
 }
 
-// A stop recorded under the stopped program names no component of it when the stop came from
-// another program; it named the stopping component's index, which belongs to a different program.
+// The boss's component index means nothing inside the worker, so the stop must name none.
 TEST(Scheduler, StopFromAnotherProgramNamesNoComponent) {
     Recorder recorder;
     World world(config(testkit::seed(), second, &recorder));
@@ -696,7 +692,6 @@ TEST(Scheduler, StopFromAnotherProgramNamesNoComponent) {
 
 struct StepFailure {};
 
-// Throws from its step.
 struct Thrower {
     Clock& clock;
     StepResult step() {
@@ -710,8 +705,7 @@ std::expected<void, Error> assemble_thrower(Machine& m, Runner& r, const Placeme
     return {};
 }
 
-// An exception out of the run reaches run_world's caller, instead of ending the process because
-// the watchdog thread was still running.
+// run_world must join its watchdog thread before the exception leaves, or std::terminate runs.
 TEST(Scheduler, ExceptionReachesTheCaller) {
     World world(config(testkit::seed(), second));
     Machine& m = world.add_machine("m1");

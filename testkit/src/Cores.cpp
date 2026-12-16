@@ -4,8 +4,7 @@
 
 namespace darkstar::testkit {
 
-// In simulation, cores are the simulated machine's, never the host's: a run must not depend on
-// which CPUs the test process may use.
+// Simulated cores ignore the host's affinity, so a run doesn't depend on where the test runs.
 #ifdef DARKSTAR_PLATFORM_SIM
 int first_allowed_core() { return 0; }
 int other_allowed_core(int avoid) { return avoid == 0 ? 1 : 0; }

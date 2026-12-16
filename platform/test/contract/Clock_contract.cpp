@@ -1,4 +1,4 @@
-// The seam's contract, built against each platform: the clock never runs backward.
+// Built and run against both the real and the simulated seam.
 #include "darkstar/platform/Machine.h"
 #include "darkstar/platform/Runner.h"
 #include "darkstar/testkit/Cores.h"
@@ -11,7 +11,6 @@ namespace {
 
 struct NoConfig {};
 
-// Reads the clock 1,000,000 times over at least 100 steps; stops with 10 if it ran backward.
 struct ClockReader {
     Clock& clock;
     Program& program;

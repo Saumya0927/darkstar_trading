@@ -11,16 +11,15 @@
 
 namespace darkstar::testkit {
 
-// The choices a generator draws. A fresh source draws from keyed SplitMix64; a replaying
-// source returns recorded choices, clamped to each bound, and 0 once they run out, so a
-// shrinker can edit the choices and replay them through any generator.
+// Fresh sources draw choices from the seed. Replaying sources return recorded ones, clamped to
+// each bound and 0 once used up, so the shrinker can edit a failing sequence and run it again.
 class Source {
 public:
     Source(std::uint64_t seed, std::uint64_t case_index) noexcept
         : seed_(seed), case_index_(case_index), fresh_(true) {}
     explicit Source(std::span<const std::uint64_t> choices) : replay_(choices.begin(), choices.end()) {}
 
-    std::uint64_t draw(std::uint64_t bound);  // in [0, bound); bound 0 means any 64 bit value
+    std::uint64_t draw(std::uint64_t bound);  // in [0, bound), or any 64 bit value when bound is 0
     const std::vector<std::uint64_t>& choices() const noexcept { return made_; }
 
 private:
@@ -42,7 +41,7 @@ Gen<std::int64_t> integers(std::int64_t lo, std::int64_t hi);
 
 Gen<std::vector<std::byte>> bytes(std::size_t max_size);
 
-// Before each element a continue choice is drawn: 0 stops, so fewer choices mean shorter vectors.
+// A choice of 0 before an element ends the vector, so smaller choices give shorter vectors.
 template <class T>
 Gen<std::vector<T>> vectors(Gen<T> element, std::size_t max_size) {
     return {[element = std::move(element), max_size](Source& source) {

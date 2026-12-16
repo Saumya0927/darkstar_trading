@@ -19,7 +19,7 @@
 #include <unistd.h>
 #include <vector>
 
-// The linker's --wrap names these; they cannot be renamed.
+// Names fixed by the linker's --wrap.
 extern "C" int __real_fdatasync(int fd);  // NOLINT(bugprone-reserved-identifier)
 extern "C" int __real_fsync(int fd);      // NOLINT(bugprone-reserved-identifier)
 
@@ -97,8 +97,7 @@ TEST(FileReal, FailedFlushSticks) {
     EXPECT_EQ(back, bytes(150));
 }
 
-// Every handle syncs its parent directory once, before its first durable length: a file created
-// by a process that crashed before flushing has a directory entry nobody synced (fsync(2)).
+// Reopening syncs the directory too, since a creator that crashed may never have synced it.
 TEST(FileReal, EveryHandleSyncsItsDirectoryBeforeItsFirstDurable) {
     const testkit::ScratchDir dir("darkstar-file");
     const std::string path = dir.file("journal");
@@ -119,7 +118,7 @@ TEST(FileReal, EveryHandleSyncsItsDirectoryBeforeItsFirstDurable) {
     }
 }
 
-// A flush with nothing new still syncs: after a truncation that is what makes the empty file durable.
+// After a truncation, only this sync makes the empty file durable.
 TEST(FileReal, FlushOfNothingStillSyncs) {
     const testkit::ScratchDir dir("darkstar-file");
     const std::string path = dir.file("truncated");
@@ -140,7 +139,7 @@ TEST(FileReal, FlushOfNothingStillSyncs) {
     EXPECT_GT(fdatasyncs.load(), before);
 }
 
-// What happens when appends cross the file size limit, as an exit code: 0 when as specified.
+// Returns 0 if the append crossing the size limit and every later append fail.
 int append_past_the_size_limit(const std::string& path) {
     std::signal(SIGXFSZ, SIG_IGN);
     rlimit limit{4096, 4096};
@@ -161,8 +160,7 @@ int append_past_the_size_limit(const std::string& path) {
     return file->appended() == 3000 ? 0 : 13;
 }
 
-// Runs in the death test's child, which re-runs the test body and so made its own folder:
-// remove it before _exit, which skips destructors.
+// The death test's child made its own scratch folder, and _exit skips its destructor.
 [[noreturn]] void child_appends_past_the_size_limit(const std::string& path) {
     const int code = append_past_the_size_limit(path);
     std::error_code ignored;
@@ -191,7 +189,7 @@ TEST(FileReal, MovedFileKeepsItsHelper) {
     EXPECT_EQ(*d, 4096U);
 }
 
-// Using a moved-from File is a bug, but it must never write into the file the other handle owns.
+// Using a moved-from File is a bug, but it must not write to the new owner's file.
 TEST(FileReal, MovedFromFileWritesNothing) {
     Machine machine{CorePlan{}};
     const testkit::ScratchDir dir("darkstar-file");
@@ -207,14 +205,13 @@ TEST(FileReal, MovedFromFileWritesNothing) {
     EXPECT_EQ(second.appended(), 0U);
 }
 
-// A file open_file created and then could not hand out is removed again: here the folder lets a
-// file be created but not the folder itself be opened for reading, so the directory sync fails.
 TEST(FileReal, FailedOpenRemovesTheFileItCreated) {
     if (geteuid() == 0) {
         GTEST_SKIP() << "root ignores the folder's permissions";
     }
     const testkit::ScratchDir dir("darkstar-file");
     const std::string folder = dir.file("write-only");
+    // Mode 0300 lets open_file create the file but not open the folder to sync it.
     ASSERT_EQ(mkdir(folder.c_str(), 0300), 0);
     Machine machine{CorePlan{}};
     const auto opened = machine.open_file(folder + "/journal", false);
@@ -224,8 +221,6 @@ TEST(FileReal, FailedOpenRemovesTheFileItCreated) {
     chmod(folder.c_str(), 0700);
 }
 
-// Opening with truncation that then fails must leave the existing file as it was: here the helper
-// thread cannot be pinned to a core that does not exist, after the file was already opened.
 TEST(FileReal, FailedTruncatingOpenKeepsTheFile) {
     const testkit::ScratchDir dir("darkstar-file");
     const std::string path = dir.file("journal");
@@ -234,6 +229,7 @@ TEST(FileReal, FailedTruncatingOpenKeepsTheFile) {
         auto file = machine.open_file(path, false);
         ASSERT_TRUE(file && file->append(bytes(1000)));
     }
+    // There is no core 1000, so pinning the helper thread fails after the file is open.
     Machine machine{CorePlan{{1000}}};
     EXPECT_FALSE(machine.open_file(path, true));
     EXPECT_EQ(std::filesystem::file_size(path), 1000U);

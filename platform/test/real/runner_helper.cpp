@@ -23,7 +23,7 @@ struct HelperConfig {
     std::string dir;
 };
 
-// Holds a file and idles; creates its ready marker, if it has one, on its first step.
+// Holds a file open. Creates its ready marker, if given, on the first step.
 struct Idle {
     std::optional<File> held;
     std::string ready{};
@@ -47,8 +47,7 @@ struct Crasher {
     }
 };
 
-// Creates <flag>.ready on its first step, so the test knows it is in its loop; stops with 0
-// once the flag file exists.
+// Creates <flag>.ready once its loop runs, then stops with 0 when <flag> appears.
 struct FlagWatcher {
     Program& program;
     std::string flag;

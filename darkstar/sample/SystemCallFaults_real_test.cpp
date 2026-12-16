@@ -7,7 +7,7 @@
 #include <cerrno>
 #include <ctime>
 
-// The linker's --wrap names these; they cannot be renamed.
+// Names fixed by the linker's --wrap.
 extern "C" int __real_fdatasync(int fd);                                                      // NOLINT(bugprone-reserved-identifier)
 extern "C" int __real_recvmmsg(int fd, mmsghdr* messages, unsigned int count, int flags, timespec* timeout);  // NOLINT(bugprone-reserved-identifier)
 extern "C" ssize_t __real_send(int fd, const void* bytes, size_t size, int flags);           // NOLINT(bugprone-reserved-identifier)

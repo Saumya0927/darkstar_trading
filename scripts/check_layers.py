@@ -12,9 +12,9 @@ import sys
 NM = "llvm-nm-21"
 READELF = "llvm-readelf-21"
 OBJDUMP = "llvm-objdump-21"
-# Instructions that read or reach the outside world without a call; "int" counts only as int $0x80.
+# Instructions that reach the outside world without a call. "int" counts only as int $0x80.
 INSTRUCTIONS = {"rdtsc", "rdtscp", "rdrand", "rdseed", "rdpid", "rdpmc", "cpuid", "syscall", "sysenter"}
-# The C math library, for check 4; anything here not allowed by layers.txt is banned.
+# The C math library. Any of these that layers.txt doesn't allow is banned.
 LIBM = set("""acos asin atan atan2 cos sin tan acosh asinh atanh cosh sinh tanh exp exp2 expm1 log
 log10 log1p log2 logb ilogb pow cbrt hypot erf erfc tgamma lgamma sqrt fabs floor ceil trunc round
 lround llround rint lrint llrint nearbyint fma fmin fmax fdim copysign frexp ldexp scalbn scalbln
@@ -72,7 +72,7 @@ def classify(rel, platform):
         component = "tests"
         exempt = parts[1] == "real"
     elif parts[0] == "apps":
-        # Only each program's main is exempt; anything else under apps/ is bound.
+        # Only a program's own main.cpp is exempt. The rest of apps/ is bound.
         component = "apps"
         exempt = len(parts) == 3 and name == "main.cpp"
     else:
@@ -184,7 +184,7 @@ def check_instructions(rel, obj, out):
         out.append(f"instruction {rel} contains {mnemonic}")
 
 
-# Writable at run time: SHF_WRITE, except what the loader fills and then protects.
+# SHF_WRITE sections the loader fills at startup and nothing writes after, so they hold no state.
 ALLOWED_WRITABLE = re.compile(r"^\.data\.(rel\.ro|DW\.ref)")
 STATE_TYPES = {"Object", "TLS"}
 

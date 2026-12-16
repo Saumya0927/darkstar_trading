@@ -5,8 +5,7 @@
 
 namespace darkstar::testkit {
 
-// A fresh folder under /tmp for one test's files, removed with everything in it when destroyed,
-// so tests leave nothing on the machine's RAM disk.
+// A fresh folder under /tmp, deleted with its contents on destruction. Aborts if it can't be made.
 class ScratchDir {
 public:
     explicit ScratchDir(std::string_view prefix);

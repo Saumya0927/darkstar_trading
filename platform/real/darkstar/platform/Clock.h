@@ -20,7 +20,7 @@ private:
     std::uint64_t ticks_per_second_;
 };
 
-// Measured once per process
+// Counter rate against CLOCK_MONOTONIC, measured once. The first call takes 20 ms.
 std::uint64_t measured_ticks_per_second();
 
 }  // namespace darkstar::platform

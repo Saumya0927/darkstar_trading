@@ -1,4 +1,4 @@
-// darkstar_sim: runs one scenario on one seed; darkstar_seeds runs it over many.
+// Runs one scenario on one seed. The seed runner, darkstar_seeds, runs it over many.
 #include "darkstar/testkit/Scenario.h"
 
 #include <span>

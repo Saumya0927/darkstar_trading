@@ -21,7 +21,6 @@ std::vector<std::byte> payload(std::size_t n) {
     return out;
 }
 
-// Every single changed bit, anywhere in the payload, changes the hash.
 TEST(EventLog, EveryBitOfThePayloadCounts) {
     for (const std::size_t n : {1U, 7U, 8U, 9U, 37U, 64U}) {
         const auto base = payload(n);
@@ -44,8 +43,7 @@ TEST(EventLog, LengthCounts) {
     }
 }
 
-// A change high in a word still reaches the low half of the hash, so later words cannot cancel it
-// by carries alone: the weakness of a plain multiply per word.
+// A plain multiply per word only spreads a change upward, so check the low 32 bits.
 TEST(EventLog, HighBitsSpreadDownward) {
     auto base = payload(16);
     const std::uint64_t h = hash_bytes(base);
@@ -63,7 +61,6 @@ TEST(EventLog, HighBitsSpreadDownward) {
               static_cast<std::uint32_t>(EventLog::fold(EventLog::initial_hash, top)));
 }
 
-// Every field of a record counts.
 TEST(EventLog, EveryRecordFieldCounts) {
     const EventRecord base{5, 6, 7, 8, 1, 2, 3, 4};
     const std::uint64_t h = EventLog::fold(EventLog::initial_hash, base);
@@ -92,7 +89,7 @@ EventRecord numbered(std::int64_t n) {
     return r;
 }
 
-// Without a sink the log keeps the most recent records, oldest first, and hashes all of them.
+// With no sink the ring drops old records, but the hash still covers all 21.
 TEST(EventLog, RingKeepsTheMostRecentInOrder) {
     EventLog log;
     log.configure(8, nullptr);
@@ -110,7 +107,6 @@ TEST(EventLog, RingKeepsTheMostRecentInOrder) {
     EXPECT_EQ(log.hash(), hash);
 }
 
-// Reading a record back from its 32 bytes gives every field as it was.
 TEST(EventLog, FromBytesUndoesToBytes) {
     const EventRecord r{-0x0102030405060708LL, 0x6162636465666768ULL, 0x51525354U, 0x71727374U,
                         0x1112, 0x2122, 0x3132, 0x4142};
@@ -125,8 +121,7 @@ TEST(EventLog, FromBytesUndoesToBytes) {
     EXPECT_EQ(back.kind, r.kind);
 }
 
-// With a sink, records reach it in small batches whatever ring size was asked for, so a run that
-// dies loses only the few the sink has not yet been handed.
+// A large ring must not hold records back from the sink, so a crash loses at most one batch.
 TEST(EventLog, SinkIsHandedRecordsSoon) {
     struct Counting final : EventSink {
         std::size_t seen = 0;

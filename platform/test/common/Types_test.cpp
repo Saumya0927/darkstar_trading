@@ -24,7 +24,7 @@ struct NotAComponent {
 static_assert(sizeof(Error) == 8);
 static_assert(sizeof(std::expected<std::size_t, Error>) == 16);
 static_assert(sizeof(StepResult) == 16);
-static_assert(sizeof(Datagram) == 40);
+static_assert(sizeof(Datagram) == 40);  // a batch holds 32, so growth here costs every receive
 static_assert(Component<Spinner>);
 static_assert(!Component<NotAComponent>);
 

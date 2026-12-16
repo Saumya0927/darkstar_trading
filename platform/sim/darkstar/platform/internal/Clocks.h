@@ -9,7 +9,7 @@ namespace darkstar::platform {
 // One simulated machine's counter and realtime clock as functions of simulated time
 class MachineClock {
 public:
-    // The development machine's measured counter rate, 2.3944 GHz
+    // The counter rate measured on an 8 core Xeon Platinum 8260 VM
     static constexpr std::uint64_t nominal_ticks_per_second = 2'394'400'000;
 
     MachineClock(std::uint64_t seed, std::uint32_t machine_index) noexcept;

@@ -16,8 +16,8 @@ struct Reading {
     std::int64_t ns;
 };
 
-// A counter reading paired with a CLOCK_MONOTONIC reading, taken between two counter reads; the
-// narrowest of 16 tries, so a preemption between the two reads cannot skew the pair.
+// Pairs a counter reading with CLOCK_MONOTONIC. Keeps the tightest of 16 brackets, so a
+// preemption between the reads can't skew the pair.
 Reading bracketed() noexcept {
     Reading best{0, 0};
     Ticks narrowest = ~Ticks{0};

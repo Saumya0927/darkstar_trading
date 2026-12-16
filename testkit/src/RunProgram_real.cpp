@@ -21,7 +21,7 @@ int run_assembled(const Assembled& assemble, RunOptions) {
     std::mutex mutex;
     std::condition_variable done;
     bool finished = false;
-    // A program that never stops would hang the test: stop it with 100 after 30 s.
+    // Stop a program still running after 30 s with code 100, so it can't hang the test.
     std::thread watchdog([&] {
         std::unique_lock lock(mutex);
         if (!done.wait_for(lock, std::chrono::seconds(30), [&] { return finished; })) {

@@ -127,7 +127,7 @@ class LayerChecks(unittest.TestCase):
             matches = [line for line in lines
                        if line.startswith(kind + " ") and where in line and detail in line]
             self.assertTrue(matches, f"expected '{expect}' in:\n{result.stdout}{result.stderr}")
-        # Every line printed must be of an expected kind about an expected file: nothing extra.
+        # Nothing beyond the expected kinds and files may be printed.
         for line in lines:
             self.assertTrue(any(line.startswith(k + " ") and w in line for k, w, _ in expects),
                             f"unexpected line: {line}")

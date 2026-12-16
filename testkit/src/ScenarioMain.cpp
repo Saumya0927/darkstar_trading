@@ -22,10 +22,8 @@ bool parse_number(std::string_view text, std::uint64_t& out) {
     return error == std::errc{} && end == text.data() + text.size();
 }
 
-// Allocates blocks totalling `bytes`, fills them, frees every other one and keeps the rest, so
-// later allocations land at shifted places on dirty memory. Then, for every small size, frees two
-// dirty blocks lowest address first, so the next two allocations of that size come back highest
-// first, the reverse of a fresh heap: a result that follows the order of two addresses changes.
+// Fragments the heap with dirty blocks and makes small allocations come back highest address
+// first, so a result that depends on pointer values or uninitialized memory changes.
 void shift_heap(std::uint64_t bytes) {
     static std::vector<std::unique_ptr<char[]>> kept;
     std::vector<std::unique_ptr<char[]>> blocks;

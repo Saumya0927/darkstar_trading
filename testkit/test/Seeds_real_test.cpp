@@ -1,5 +1,4 @@
-// The seed runner against fake scenarios that pass, fail, crash, change their result between
-// runs, and hang. It starts real processes, so it is a real platform test.
+// Tests the seed runner on fake scenarios. It spawns real processes, so it runs on real only.
 #include "darkstar/testkit/ScratchDir.h"
 
 #include <gtest/gtest.h>
@@ -27,7 +26,7 @@ struct Ran {
     double seconds;
 };
 
-// A scratch folder that outlives one test's runs and is removed at its end.
+// A scratch folder named seeds-<name>-XXXXXX.
 struct Dir {
     darkstar::testkit::ScratchDir scratch;
     explicit Dir(const char* name) : scratch(std::string("seeds-") + name) {}
@@ -40,7 +39,7 @@ std::string read_all(const std::string& path) {
     return text.str();
 }
 
-// Runs darkstar_seeds against the fake scenarios, its output to a file, with extra environment.
+// Runs darkstar_seeds on the fake scenarios, with env added to the inherited environment.
 Ran run_seeds(const std::vector<std::string>& args, const std::string& out_dir,
               const std::vector<std::string>& env = {}) {
     std::vector<std::string> all{DARKSTAR_SEEDS, "--sim", DARKSTAR_FAKE_SIM, "--out", out_dir};
@@ -108,12 +107,11 @@ TEST(Seeds, HangIsReportedHung) {
     EXPECT_EQ(ran.exit_code, 1);
     EXPECT_NE(ran.output.find("kind=hung"), std::string::npos) << ran.output;
     EXPECT_LT(ran.seconds, 5.0);
-    // A hang is reported at once; running it again would only hang again.
+    // Hangs aren't rerun, since a rerun would only hang again.
     EXPECT_FALSE(std::filesystem::exists(dir + "/hang-1.confirm.txt"));
 }
 
-// A run that cannot even start (here its output path is a folder) is a failure of the runner's
-// own, never a pass, and nothing in the way is removed.
+// A folder at the run's output path keeps it from starting.
 TEST(Seeds, RunThatCannotStartIsNotAPass) {
     const Dir scratch("nostart");
     const std::string& dir = scratch.scratch.path();
@@ -125,8 +123,7 @@ TEST(Seeds, RunThatCannotStartIsNotAPass) {
     EXPECT_TRUE(std::filesystem::is_directory(dir + "/fail-3.txt"));
 }
 
-// Writing the whole event log makes a confirming run slower; it gets more time, so a failure that
-// repeats exactly is not reported as non deterministic.
+// The confirming run takes 1.5 s against a 1 s limit, but gets 3 s since it writes the log.
 TEST(Seeds, SlowConfirmIsStillConfirmed) {
     const Dir scratch("slowconfirm");
     const std::string& dir = scratch.scratch.path();
@@ -135,7 +132,6 @@ TEST(Seeds, SlowConfirmIsStillConfirmed) {
     EXPECT_NE(ran.output.find("kind=failed"), std::string::npos) << ran.output;
 }
 
-// The hung step watchdog's exit code is a hang too, not a failure to confirm.
 TEST(Seeds, WatchdogExitIsHung) {
     const Dir scratch("watchdog");
     const std::string& dir = scratch.scratch.path();
@@ -145,7 +141,7 @@ TEST(Seeds, WatchdogExitIsHung) {
     EXPECT_FALSE(std::filesystem::exists(dir + "/watchdog-1.confirm.txt"));
 }
 
-// Same exit code twice, different event log hash: the confirming run compares the result line.
+// Both runs exit 1, but the hash on the result line differs.
 TEST(Seeds, HashDriftIsNondeterministic) {
     const Dir scratch("drift");
     const std::string& dir = scratch.scratch.path();
@@ -163,7 +159,6 @@ TEST(Seeds, AllPassExitsZero) {
     EXPECT_NE(ran.output.find("seeds=20 passed=20 failed=0"), std::string::npos) << ran.output;
 }
 
-// A night of passing seeds must not leave millions of files: a passing run's output is removed.
 TEST(Seeds, PassingRunsLeaveNoOutput) {
     const Dir scratch("clean");
     const std::string& dir = scratch.scratch.path();
@@ -177,8 +172,7 @@ TEST(Seeds, PassingRunsLeaveNoOutput) {
     EXPECT_EQ(left, (std::vector<std::string>{"runner-output.txt", "scenarios.txt"}));
 }
 
-// Confirming a failure is one more job in the pool, not a wait that stops every other run: four
-// failing seeds of half a second each, four at a time, take about 1 s, not 2.5 s.
+// Four 0.5 s failures and their reruns fit in two rounds on 4 jobs, if reruns share the pool.
 TEST(Seeds, ConfirmRunsShareThePool) {
     const Dir scratch("confirm");
     const std::string& dir = scratch.scratch.path();

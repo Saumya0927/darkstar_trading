@@ -33,8 +33,7 @@ sigset_t stop_signals() noexcept {
     return set;
 }
 
-// A descriptor the runner cannot work without: failing to make one ends the process, in every
-// build, with the system's reason.
+// The runner can't work without this descriptor, so failing to get one aborts in every build.
 int required(int fd, const char* what) noexcept {
     if (fd < 0) {
         std::fprintf(stderr, "%s failed: %s\n", what, strerrordesc_np(errno));
@@ -66,7 +65,7 @@ OffPathWait::OffPathWait(const Program& program, const Clock& clock,
     for (const int fd : wake_fds) {
         watch(epoll_, fd);
     }
-    // 1 ns timer slack: a 1 ms sleep then ends about 10 us late at p50 instead of 59 us.
+    // The default 50 us timer slack makes every sleep end late.
     prctl(PR_SET_TIMERSLACK, 1UL, 0UL, 0UL, 0UL);
 }
 
@@ -93,9 +92,8 @@ void OffPathWait::wait(StepResult result) noexcept {
             std::fprintf(stderr, "epoll_pwait2 failed: %s\n", strerrordesc_np(errno));
             std::abort();
         }
-        // A timeout, or EINTR after the process was stopped and continued (signal(7)): an idle
-        // wait is over, but a wake_at is waited for until the counter reaches it, so a step never
-        // comes early even if CLOCK_MONOTONIC was slewed against the counter.
+        // An idle wait ends on timeout. A wake_at loops until the counter reaches wake, since the
+        // timeout runs on CLOCK_MONOTONIC, which NTP can slew against the counter.
         if (n == 0 && result.kind != StepResult::Kind::wake_at) {
             return;
         }
@@ -111,7 +109,7 @@ Program::~Program() { close(stop_event_); }
 void Program::stop(int exit_code) noexcept {
     DARKSTAR_ASSERT(exit_code >= 0 && exit_code <= 255);
     if (exit_code < 0 || exit_code > 255) {
-        exit_code = 255;  // a process exit status keeps 8 bits: 256 would read as success
+        exit_code = 255;  // an exit status keeps 8 bits, so 256 would read as success
     }
     int unset = -1;
     exit_code_.compare_exchange_strong(unset, exit_code, std::memory_order_acq_rel);
@@ -148,7 +146,7 @@ int Runner::run() {
             return 1;
         }
     }
-    // A hot thread spins on its core; anything else scheduled there halts it for milliseconds.
+    // A hot thread spins, so another thread on its core would stall it for milliseconds.
     const std::vector<int>& off_path = machine_.plan().off_path;
     for (const auto& slot : slots_) {
         if (slot->placement != Placement::hot) {
@@ -202,7 +200,7 @@ int Runner::run() {
         const int n = epoll_wait(epoll, events.data(), static_cast<int>(events.size()), -1);
         if (n < 0) {
             if (errno == EINTR) {
-                continue;  // the process was stopped and continued: wait again
+                continue;  // stopping and continuing the process interrupts the wait
             }
             std::fprintf(stderr, "epoll_wait failed: %s\n", strerrordesc_np(errno));
             stop_and_join(1);

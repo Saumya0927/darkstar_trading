@@ -11,6 +11,6 @@ namespace darkstar::platform {
     ((condition) ? static_cast<void>(0)                                                            \
                  : ::darkstar::platform::assertion_failed(#condition, __FILE__, __LINE__))
 #else
-// sizeof keeps the condition unevaluated but still "used", so release builds warn about nothing.
+// sizeof leaves the condition unevaluated but used, so release builds raise no unused warnings.
 #define DARKSTAR_ASSERT(condition) static_cast<void>(sizeof((condition) ? 1 : 0))
 #endif

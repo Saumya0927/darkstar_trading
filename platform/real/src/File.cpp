@@ -31,12 +31,12 @@ void run_flush_helper(File::Shared& shared) {
         if (shared.stopping.load(std::memory_order_relaxed)) {
             return;
         }
-        // Requests that came while the last sync ran are covered by this one.
+        // One sync covers every request that arrived while the last one ran.
         const std::uint64_t want =
             std::max(covered, shared.requested_length.load(std::memory_order_acquire));
         int rc = sync_retrying(fdatasync, shared.fd);
-        // fdatasync alone does not make a directory entry durable (fsync(2)), and this handle cannot
-        // know whether whoever created the file ever synced it, so its first sync covers both.
+        // fdatasync doesn't make the file's directory entry durable, and whoever created the file
+        // may never have synced it, so the first flush syncs the parent directory too.
         if (rc == 0 && shared.directory_fd >= 0) {
             rc = sync_retrying(fsync, shared.directory_fd);
             if (rc == 0) {
@@ -57,8 +57,7 @@ void run_flush_helper(File::Shared& shared) {
 File::File(std::unique_ptr<Shared> shared, std::uint64_t size_at_open) noexcept
     : shared_(std::move(shared)), fd_(shared_->fd), appended_(size_at_open) {}
 
-// The moved-from File keeps no descriptor, so a mistaken use of it fails instead of writing into
-// the file the new owner holds.
+// The moved-from File drops its fd, so a stray append fails with EBADF.
 File::File(File&& other) noexcept
     : shared_(std::move(other.shared_)),
       fd_(std::exchange(other.fd_, -1)),
@@ -102,7 +101,7 @@ void File::start_flush() noexcept {
     if (!shared_) {
         return;  // moved from
     }
-    // Release: a helper that reads this length, even ahead of its request, sees the writes before it.
+    // Release, so a helper that loads this length before seeing the request still sees the appends.
     shared_->requested_length.store(appended_, std::memory_order_release);
     shared_->requests.fetch_add(1, std::memory_order_release);  // publishes the length with it
     shared_->requests.notify_one();

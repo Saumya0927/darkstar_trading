@@ -26,7 +26,7 @@ add_subdirectory(platform)
 add_subdirectory(testkit)
 add_subdirectory(darkstar/sample)
 
-# Programs run only for real: in simulation, a program is an assemble the World starts.
+# Simulation has no program binaries. The World starts each program's assemble function.
 if(DARKSTAR_PLATFORM STREQUAL "real")
   add_subdirectory(apps/ping)
   add_subdirectory(apps/pong)

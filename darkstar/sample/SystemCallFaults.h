@@ -4,7 +4,7 @@
 
 namespace darkstar::sample::faults {
 
-// The sample's real tests link with --wrap for these system calls
+// Each counter fails that many of the next calls, in binaries linked with --wrap for them.
 inline std::atomic<int> fdatasync_failures{0};  // EIO
 inline std::atomic<int> recvmmsg_failures{0};   // ENOMEM
 inline std::atomic<int> send_failures{0};       // EPERM, on a connected socket

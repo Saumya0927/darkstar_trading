@@ -12,7 +12,7 @@
 
 namespace darkstar::platform {
 
-// One simulated machine; made by the World.
+// One simulated machine, made by World::add_machine.
 class Machine {
 public:
     Machine(const Machine&) = delete;

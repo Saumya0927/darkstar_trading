@@ -1,7 +1,5 @@
-// darkstar_seeds: runs a scenario over many seeds, one process per run, at most --jobs at once.
-// A failing run is run again once, writing its event log, as one more job: a different result is
-// reported as non deterministic, which is itself a bug. A run past the scenario's wall clock limit
-// is hung. A passing run's output is removed, so a night of seeds leaves only its failures.
+// Runs a scenario over many seeds, one process per run, up to --jobs at once. Each failure is
+// rerun once with its event log, and a different result is reported as nondeterministic.
 #include "darkstar/testkit/Seed.h"
 
 #include <algorithm>
@@ -47,17 +45,16 @@ struct Options {
     std::string out = "seed-runs";
 };
 
-// How one run ended.
 struct Ending {
     enum class Kind : std::uint8_t { passed, failed, crash, hung, not_started } kind;
     int detail;  // the exit code or the signal
 };
 
-// A run to start: a seed's first run, or the confirming run of a failure.
+// A seed's first run, or the rerun that confirms a failure.
 struct Job {
     std::uint64_t seed;
     bool confirm = false;
-    Ending first{};          // confirm: how the first run ended
+    Ending first{};          // for a confirm, how the first run ended
     std::string first_output{};
 };
 
@@ -226,21 +223,20 @@ int main(int argc, char** argv) {
         std::string output = name(job.seed, job.confirm ? ".confirm.txt" : ".txt");
         const pid_t pid = spawn(args, output);
         const int pidfd = pid < 0 ? -1 : pidfd_open(pid, 0);
-        // Writing the event log slows a confirming run; it gets three times the limit.
+        // Writing the event log slows a confirming run, so it gets three times the limit.
         const auto allowed = std::chrono::seconds(job.confirm ? 3 * limit : limit);
         running.push_back(Running{std::move(job), pid, pidfd, clock_type::now() + allowed, std::move(output)});
     };
     const auto finish = [&](Running& r, Ending ending) {
         if (ending.kind == Ending::Kind::not_started) {
-            // The runner's own failure, never the scenario's: counted as failed, never confirmed,
-            // and nothing at the output path is touched.
+            // The runner's fault, not the scenario's. Count it, skip the confirm, leave the output.
             report(r.job.seed, "not_started", r.job.confirm ? r.job.first_output : "", "");
             return;
         }
         if (!r.job.confirm) {
             if (ending.kind == Ending::Kind::passed) {
                 ++passed;
-                std::error_code ignored;  // a leftover file is harmless; stopping the night is not
+                std::error_code ignored;  // a leftover file isn't worth stopping the batch for
                 std::filesystem::remove(r.output, ignored);
             } else if (ending.kind == Ending::Kind::hung) {
                 report(r.job.seed, "hung", r.output, "");
@@ -251,8 +247,8 @@ int main(int argc, char** argv) {
             return;
         }
         if (ending.kind == Ending::Kind::hung && ending.detail == 0) {
-            // The runner's limit stopped the replay, so it says nothing either way about determinism;
-            // a hung step the watchdog caught (detail 3) is a different result and is compared below.
+            // Killed at the time limit, so the rerun proves nothing about determinism. A watchdog
+            // hang (detail 3) is a real result and is compared below.
             report(r.job.seed, "unconfirmed", r.job.first_output, name(r.job.seed, ".log"));
             return;
         }
@@ -276,8 +272,7 @@ int main(int argc, char** argv) {
         auto earliest = clock_type::time_point::max();
         for (const Running& r : running) {
             fds.push_back(pollfd{r.pidfd, POLLIN, 0});
-            // A run that could not start has nothing to wait for; one without a process descriptor
-            // is checked every 10 ms instead of when it exits.
+            // A run that never started is handled now. Without a pidfd, check every 10 ms.
             const auto check = r.pid < 0    ? clock_type::now()
                                : r.pidfd < 0 ? clock_type::now() + std::chrono::milliseconds(10)
                                              : r.deadline;

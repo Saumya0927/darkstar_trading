@@ -1,5 +1,5 @@
-// The simulated disk: files by path on each machine, appends readable at once, flushes that
-// complete after a time drawn from the measured small durable writes, in order per file.
+// The simulated disk. Appends are readable at once, and each file's flushes complete in order
+// after times drawn from measured small durable writes.
 #include "darkstar/platform/File.h"
 #include "darkstar/platform/Random.h"
 #include "darkstar/platform/Tables.h"
@@ -91,7 +91,6 @@ void WorldState::complete_flush(const Timed& timed) {
     if (found != file_handles.end()) {
         found->second.durable = std::max(found->second.durable, covers);
     }
-    // The event carries the length the flush covered.
     std::array<std::byte, sizeof covers> length{};
     std::memcpy(length.data(), &covers, sizeof covers);
     emit(EventKind::flush_done, timed.machine, none, none, static_cast<std::uint32_t>(timed.handle),

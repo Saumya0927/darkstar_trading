@@ -23,17 +23,17 @@ enum class EventKind : std::uint8_t {
     program_stop,
 };
 
-inline constexpr std::uint16_t no_component = 0xFFFF;  // an event no component caused
+inline constexpr std::uint16_t no_component = 0xFFFF;  // no program or component caused it
 
 struct SeamEvent {
     std::int64_t time_ns;  // simulated time of the event
     std::uint16_t machine, program, component;
     EventKind kind;
-    std::uint32_t channel;             // link, socket, file or core
-    std::span<const std::byte> bytes;  // what was sent, received or appended
+    std::uint32_t channel;             // what EventRecord::detail holds
+    std::span<const std::byte> bytes;  // the payload, a counter reading or a flushed length
 };
 
-// Implemented by the run checks; receives every event in simulated time order.
+// Gets every event in simulated time order. The run checks implement it.
 class SeamObserver {
 public:
     virtual void on_event(const SeamEvent& event) = 0;

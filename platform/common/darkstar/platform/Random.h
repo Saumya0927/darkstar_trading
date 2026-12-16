@@ -12,7 +12,7 @@ constexpr std::uint64_t splitmix64(std::uint64_t z) noexcept {
     return z ^ (z >> 31);
 }
 
-// Each random value has its own key so no draw depends on any other stream or entity
+// Each draw is keyed by (seed, stream, entity, index), so adding one never changes another.
 enum class Stream : std::uint8_t {
     scheduler = 1,
     link = 2,

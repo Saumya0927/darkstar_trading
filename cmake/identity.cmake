@@ -1,5 +1,5 @@
-# A simulation run's identity names the build: the commit, whether the tree had changes, and the
-# preset. Regenerated at every build; the header changes only when the identity does.
+# The build's identity for simulation runs: commit, whether the tree had changes, and preset.
+# Checked every build. The header is rewritten only when the identity changes.
 set(DARKSTAR_IDENTITY_DIR "${CMAKE_BINARY_DIR}/generated")
 add_custom_target(darkstar_identity
   COMMAND ${CMAKE_COMMAND} -DSOURCE=${PROJECT_SOURCE_DIR}

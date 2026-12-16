@@ -11,7 +11,7 @@
 
 namespace darkstar::platform {
 
-// Off the hot path only so the kernel can hold a write or a read for a moment
+// For off path components only, since append and read can block in the kernel.
 class File {
 public:
     File(File&& other) noexcept;
@@ -20,12 +20,15 @@ public:
     File& operator=(const File&) = delete;
     ~File();
 
-    // After a failure, every later append fails too.
+    // After a failure, every later append returns the same error.
     [[nodiscard]] std::expected<void, Error> append(std::span<const std::byte> bytes) noexcept;
-    // The file's length: its size at open plus appends.
+    // Size at open plus every byte appended since.
     [[nodiscard]] std::uint64_t appended() const noexcept;
-    void start_flush() noexcept;  // make everything appended so far durable
+    // Asks the flush helper to make everything appended so far durable. Doesn't wait.
+    void start_flush() noexcept;
+    // Bytes known durable, or the error once a flush has failed.
     [[nodiscard]] std::expected<std::uint64_t, Error> durable() const noexcept;
+    // Returns fewer than out.size() bytes only at end of file.
     [[nodiscard]] std::expected<std::size_t, Error> read(std::uint64_t offset,
                                                          std::span<std::byte> out) const noexcept;
 
@@ -37,7 +40,7 @@ private:
 
     // Behind a pointer, so moving the File never moves the atomics the helper uses.
     std::unique_ptr<Shared> shared_;
-    int fd_ = -1;  // a copy, so an append never touches the cache line the helper shares
+    int fd_ = -1;  // copy of shared_->fd, so append never touches the shared cache line
     std::uint64_t appended_ = 0;
     std::optional<Error> failure_;  // the append error every later append repeats
 };

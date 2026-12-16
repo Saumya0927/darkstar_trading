@@ -5,17 +5,17 @@
 
 namespace darkstar::platform {
 
-// A long tailed distribution as points of its inverse: at ppb parts per billion of the draws,
-// the value. Integer tables, because the C library's exp and log depend on the processor.
+// A quantile table point: ppb parts per billion of draws fall at or below value. Tables hold
+// integers because libm's exp and log can differ between processors, which would break replay.
 struct QuantilePoint {
     std::uint32_t ppb;
     std::int64_t value;
 };
 
-// Linear between points; ppb in [0, 1,000,000,000).
+// Interpolates linearly between points. ppb must be in [0, 1,000,000,000).
 std::int64_t quantile(std::span<const QuantilePoint> table, std::uint64_t ppb) noexcept;
 
-// A draw from the 64 bit random value as parts per billion.
+// Maps a 64 bit random value to parts per billion.
 std::uint64_t to_ppb(std::uint64_t random) noexcept;
 
 std::span<const QuantilePoint> link_delay_ns() noexcept;  // one way link delay

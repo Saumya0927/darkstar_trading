@@ -44,9 +44,7 @@ std::expected<UdpSocket, Error> Machine::udp(Endpoint local) {
     return UdpSocket(fd, Endpoint{ntohl(address.sin_addr.s_addr), ntohs(address.sin_port)});
 }
 
-// Every step that can fail comes before the first change to the file system that would need
-// undoing, except creating the file, which a failure undoes; the truncation comes last of all, so a
-// failed open leaves an existing file as it was.
+// Keep the truncation after every step that can fail.
 std::expected<File, Error> Machine::open_file(std::string_view path, bool truncate) {
     cpu_set_t cores;
     CPU_ZERO(&cores);
@@ -61,7 +59,7 @@ std::expected<File, Error> Machine::open_file(std::string_view path, bool trunca
     const std::size_t slash = name.find_last_of('/');
     const std::string parent = slash == std::string::npos ? "." : name.substr(0, slash + 1);
     auto shared = std::make_unique<File::Shared>();
-    // O_EXCL first, so the platform knows whether it created the file.
+    // O_EXCL first to learn whether this call created the file, which a failure must unlink.
     int fd = open(name.c_str(), O_RDWR | O_APPEND | O_CLOEXEC | O_CREAT | O_EXCL, 0644);
     const bool created = fd >= 0;
     if (fd < 0 && errno == EEXIST) {
@@ -70,7 +68,7 @@ std::expected<File, Error> Machine::open_file(std::string_view path, bool trunca
     if (fd < 0) {
         return std::unexpected(error_from_errno(errno, Error::Operation::open));
     }
-    shared->fd = fd;  // closed by Shared from here on, on every path
+    shared->fd = fd;  // Shared closes it from here on
     const auto fail = [&](int code) -> std::unexpected<Error> {
         if (created) {
             unlink(name.c_str());

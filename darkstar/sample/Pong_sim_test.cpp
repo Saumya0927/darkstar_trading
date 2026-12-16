@@ -95,13 +95,13 @@ TEST(Pong, SendsEachPingBackUnchanged) {
     EXPECT_EQ(testkit::run_program(assemble_probe, any_time, {.perfect_network = true}), 0);
 }
 
-// Links take 5 us each way; a pong that waited for a poll instead of its socket would take about 1 ms.
+// Links take 5 us each way. A pong left to the 1 ms idle retry would miss the 300 us limit.
 TEST(Pong, WakesWhenAPingArrives) {
     EXPECT_EQ(testkit::run_program(assemble_probe, ProbeConfig{.slowest_us = 300}, {.perfect_network = true}), 0);
 }
 
 TEST(Pong, AssembleReportsAFailedBind) {
-    // 10.0.0.99: the simulated machine is 10.0.0.1, so binding there fails.
+    // The simulated machine is 10.0.0.1, so binding 10.0.0.99 fails.
     const PongConfig elsewhere{.local = {.address = 0x0A000063, .port = pong_port},
                                .core = testkit::first_allowed_core()};
     EXPECT_EQ(testkit::run_program(assemble_pong, elsewhere), 101);

@@ -42,8 +42,7 @@ platform::RunResult run_world(platform::World& world) {
             }
         }
     });
-    // Ends the watchdog however the run ends, so an exception from it reaches the caller instead
-    // of std::terminate for a thread still joinable.
+    // Joins the watchdog even if world.run() throws, since destroying a joinable thread terminates.
     struct StopWatchdog {
         std::mutex& mutex;
         std::condition_variable& finished;
@@ -70,9 +69,9 @@ namespace {
 constexpr std::array<char, 8> log_magic{'D', 'S', 'E', 'V', 'L', 'O', 'G', '1'};
 constexpr std::size_t header_size = 32;  // magic, slots, records written, margin
 constexpr std::size_t record_size = 32;
-constexpr std::uint64_t reserve_step = 32'768;  // records: 1 MiB of file at a time
-// The count is stored after every `margin` records, so a process killed while copying has
-// overwritten at most the `margin` oldest slots the count covers, which the reader skips.
+constexpr std::uint64_t reserve_step = 32'768;  // records, so the file grows 1 MiB at a time
+// The count is published every `margin` records. A crash mid copy can only clobber the next
+// `margin` slots, the oldest the count covers, so the reader skips that many.
 constexpr std::uint64_t margin = 64;
 static_assert(margin > 0, "a copy of no records never advances");
 
@@ -100,7 +99,7 @@ FileSink::FileSink(const std::string& path, std::uint64_t keep_records)
 
 FileSink::~FileSink() {
     munmap(map_, map_size_);
-    // A log that never filled its ring ends at its last record.
+    // Trim the unused preallocated space when the ring never filled.
     if (written_ < slots_ && ftruncate(fd_, static_cast<off_t>(slot_offset(written_))) != 0 && !failed_) {
         report("trim", errno);
     }
@@ -109,8 +108,7 @@ FileSink::~FileSink() {
     }
 }
 
-// Disk space is taken before the pages are touched: a write fault on a full disk would kill the
-// process with SIGBUS instead of failing.
+// Allocate disk space before touching the pages, since a write fault on a full disk is a SIGBUS.
 bool FileSink::reserve(std::uint64_t slots) noexcept {
     const int code = posix_fallocate(fd_, 0, static_cast<off_t>(slot_offset(slots)));
     if (code != 0) {
@@ -140,7 +138,7 @@ void FileSink::write(std::span<const platform::EventRecord> records) {
             ++written_;
             next_slot_ = next_slot_ + 1 == slots_ ? 0 : next_slot_ + 1;
         }
-        // Release: the compiler keeps the copies above before the count that covers them.
+        // Release orders the record copies before the count that covers them.
         std::atomic_ref<std::uint64_t>(*count_).store(written_, std::memory_order_release);
         records = records.subspan(n);
     }

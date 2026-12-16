@@ -1,4 +1,4 @@
-// The seam's contract, built against each platform: UDP sockets.
+// Built and run against both the real and the simulated seam.
 #include "darkstar/platform/Machine.h"
 #include "darkstar/platform/Runner.h"
 #include "darkstar/testkit/Cores.h"
@@ -28,8 +28,6 @@ std::vector<std::byte> pattern(std::size_t size, std::uint32_t tag) {
 
 std::uint32_t size_of(std::uint32_t tag) { return 1 + (tag * 14) % 1400; }
 
-// Sends 100 datagrams of 1 to 1,400 bytes from one socket to another, at most 10 in flight,
-// and checks each arrives once, whole, with a kernel time and the sender as its source.
 struct OnceWhole {
     Clock& clock;
     Program& program;
@@ -51,6 +49,7 @@ struct OnceWhole {
             program.stop(10);
             return {StepResult::Kind::idle, 0};
         }
+        // At most 10 in flight, so the receive buffer never overflows.
         while (sent < 100 && sent - received < 10) {
             const auto bytes = pattern(size_of(sent), sent);
             auto ok = sender.send(receiver.local(), bytes);
@@ -124,7 +123,6 @@ TEST(UdpContract, DatagramArrivesOnceWholeWithKernelTime) {
     EXPECT_EQ(testkit::run_program(assemble_once_whole, NoConfig{}, {.perfect_network = true}), 0);
 }
 
-// Receives with nothing waiting: returns 0 at once, not an error and not a wait.
 struct EmptyReceiver {
     Clock& clock;
     Program& program;
@@ -160,8 +158,6 @@ TEST(UdpContract, EmptyReceiveReturnsZeroAtOnce) {
     EXPECT_EQ(testkit::run_program(assemble_empty, NoConfig{}), 0);
 }
 
-// Sends 100 bytes, then 3,000 bytes, then 100 more, into 2,048 byte slots: the two short
-// datagrams arrive with exactly their bytes, in order, and the long one is dropped and counted.
 struct Oversize {
     Program& program;
     UdpSocket sender;
@@ -221,7 +217,7 @@ TEST(UdpContract, OversizeDatagramIsDroppedAndCounted) {
     EXPECT_EQ(testkit::run_program(assemble_oversize, NoConfig{}, {.perfect_network = true}), 0);
 }
 
-// Sends to a port nobody has bound: the send succeeds and later receives return 0.
+// The kernel's ICMP refusal must not show up as an error on a later receive.
 struct NobodyListening {
     Program& program;
     UdpSocket socket;
@@ -249,7 +245,7 @@ struct NobodyListening {
 
 std::expected<void, Error> assemble_nobody(Machine& machine, Runner& runner, const NoConfig&) {
     const std::uint32_t own = testkit::local_address(machine);
-    // The sender is bound first, so the probe's port, freed below, can never be the sender's.
+    // Bind the sender before the probe, or it could reuse the probe's freed port.
     auto socket = machine.udp(Endpoint{own, 0});
     if (!socket) {
         return std::unexpected(socket.error());
@@ -271,8 +267,6 @@ TEST(UdpContract, SendToUnboundPortIsSilent) {
     EXPECT_EQ(testkit::run_program(assemble_nobody, NoConfig{}), 0);
 }
 
-// Receives into a different set of buffers on every call: each datagram lands in the buffers of
-// the call that took it, never in buffers an earlier call used.
 struct AlternatingBuffers {
     Program& program;
     UdpSocket sender;
@@ -333,11 +327,10 @@ TEST(UdpContract, ReceiveIntoDifferentBuffersEachCall) {
     EXPECT_EQ(testkit::run_program(assemble_alternating, NoConfig{}, {.perfect_network = true}), 0);
 }
 
-// Sends bursts of 1,000 datagrams of 60 bytes, one a step, to a socket nobody reads until the
-// kernel drops some, then reads what the receive buffer kept: every datagram is either received or
-// counted as dropped. Hosts differ in their default receive buffer, so one burst may all fit.
+// Bursts go on until the receiver drops some, since hosts differ in their default receive buffer.
 struct Burst {
-    static constexpr int max_bursts = 100;  // fills a buffer of up to 96 MB at 964 bytes a datagram
+    // A 60 byte datagram costs about 1 KB of receive buffer, so 100 bursts can fill 96 MB.
+    static constexpr int max_bursts = 100;
     Clock& clock;
     Program& program;
     UdpSocket sender;
@@ -347,7 +340,7 @@ struct Burst {
     int bursts = 0;
     bool sending = true;
     int reads = 0;
-    std::optional<Ticks> give_up_at{};  // set when the counts first disagree, to report late arrivals
+    std::optional<Ticks> give_up_at{};  // set on the first mismatch, to report late arrivals
     std::array<std::array<std::byte, 2048>, 32> storage{};
     void report(const char* when, std::uint64_t dropped) const {
         ADD_FAILURE() << "sent " << sent << ", received " << received << ", dropped " << dropped
@@ -414,8 +407,6 @@ TEST(UdpContract, DropsAreCounted) {
     EXPECT_EQ(testkit::run_program(assemble_burst, NoConfig{}, {.perfect_network = true}), 0);
 }
 
-// Sends one datagram, waits 10 ms, sends another; their kernel receive times must be about 10 ms
-// apart and read a plausible date, so the times are nanoseconds of a realtime clock.
 struct TwoTimes {
     Clock& clock;
     Program& program;
@@ -450,7 +441,7 @@ struct TwoTimes {
             return {StepResult::Kind::wake_at, now + clock.ticks_per_second() / 100};
         }
         const std::int64_t apart = slots[0].kernel_time - first;
-        // A realtime clock reads between 2020 and 2050, which a wrong seconds scale would leave.
+        // Only realtime nanoseconds put the first time between 2020 and 2050.
         constexpr std::int64_t year_2020 = 1'577'836'800LL * 1'000'000'000;
         constexpr std::int64_t year_2050 = 2'524'608'000LL * 1'000'000'000;
         const bool plausible = first > year_2020 && first < year_2050;
@@ -478,11 +469,11 @@ TEST(UdpContract, KernelTimesAreNanoseconds) {
     EXPECT_EQ(testkit::run_program(assemble_two_times, NoConfig{}, {.perfect_network = true}), 0);
 }
 
-// A datagram longer than UDP allows (65,507 bytes over IPv4) is an error, not a silent drop.
 struct TooLarge {
     Program& program;
     UdpSocket socket;
     StepResult step() {
+        // One byte over the 65,507 a UDP datagram can carry over IPv4.
         const auto sent = socket.send(socket.local(), pattern(65'508, 5));
         program.stop(sent ? 10 : 0);
         return {StepResult::Kind::idle, 0};
@@ -503,7 +494,7 @@ TEST(UdpContract, TooLargeDatagramIsAnError) {
     EXPECT_EQ(testkit::run_program(assemble_too_large, NoConfig{}), 0);
 }
 
-// A one byte datagram, named by its byte, and where it came from.
+// The byte and sender of a received one byte datagram.
 struct Heard {
     std::uint8_t tag;
     Endpoint source;
@@ -512,7 +503,7 @@ struct Heard {
 
 std::array<std::byte, 1> tagged(std::uint8_t tag) { return {std::byte{tag}}; }
 
-// Everything waiting on the socket, in arrival order; nullopt if a receive fails.
+// Receives everything waiting, in arrival order. Returns nullopt if a receive fails.
 std::optional<std::vector<Heard>> drain(UdpSocket& socket) {
     std::vector<Heard> out;
     std::array<std::array<std::byte, 64>, 8> storage{};
@@ -538,8 +529,7 @@ StepResult in_a_millisecond(Clock& clock) {
     return {StepResult::Kind::wake_at, clock.now() + clock.ticks_per_second() / 1000};
 }
 
-// A connected socket's send without an address goes to its peer; a send that names an address
-// still goes there.
+// A send that names an address still goes there after connect.
 struct ConnectedSend {
     Clock& clock;
     Program& program;
@@ -588,9 +578,6 @@ TEST(UdpContract, ConnectedSendGoesToThePeer) {
     EXPECT_EQ(testkit::run_program(assemble_connected_send, NoConfig{}, {.perfect_network = true}), 0);
 }
 
-// A connected socket hears only its peer: a datagram from anyone else is discarded on arrival and
-// not counted as a drop, one that arrived before the connect stays, and a second connect moves
-// the peer.
 struct PeerOnly {
     Clock& clock;
     Program& program;
@@ -618,10 +605,12 @@ struct PeerOnly {
             return in_a_millisecond(clock);
         case 2: {
             const auto heard = drain(a);
+            // 1 arrived before the connect, so it stays. 2 came from a stranger after it.
             const std::vector<Heard> want{{1, c.local()}, {3, b.local()}};
             if (!heard || *heard != want) {
                 return stop(12);
             }
+            // Discarding a stranger's datagram is not a drop.
             if (a.dropped().value_or(1) != 0) {
                 return stop(13);
             }
@@ -659,7 +648,6 @@ TEST(UdpContract, ConnectedSocketHearsOnlyItsPeer) {
     EXPECT_EQ(testkit::run_program(assemble_peer_only, NoConfig{}, {.perfect_network = true}), 0);
 }
 
-// A send without an address on a socket that has no peer is the caller's mistake.
 struct NoPeer {
     Program& program;
     UdpSocket socket;
@@ -687,9 +675,7 @@ TEST(UdpContract, SendWithoutPeerIsAnError) {
     EXPECT_EQ(testkit::run_program(assemble_no_peer, NoConfig{}), 0);
 }
 
-// A peer that is not listening never shows as an error: the kernel's report of the refused
-// datagram is neither a failed receive nor a failed send, and the send it would have failed still
-// goes out once the peer listens.
+// Linux reports an ICMP refusal on the next send or receive of a connected socket.
 struct ClosedPeer {
     Machine& machine;
     Clock& clock;
@@ -725,6 +711,7 @@ struct ClosedPeer {
                 return stop(13);  // another program took the port meanwhile
             }
             b.emplace(std::move(*listening));
+            // The refusal of 2 is still pending, and this send must go out anyway.
             if (!a.send(tagged(3)).value_or(false)) {
                 return stop(14);
             }

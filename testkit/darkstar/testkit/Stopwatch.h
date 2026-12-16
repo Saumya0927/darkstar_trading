@@ -5,8 +5,7 @@
 
 namespace darkstar::testkit {
 
-// lfence, rdtsc, lfence to start and rdtscp, lfence to stop, so the timed code can neither begin
-// before the first reading nor run past the second.
+// Fenced so the timed code can't start before ticks_start reads or still run when ticks_stop does.
 inline std::uint64_t ticks_start() noexcept {
     _mm_lfence();
     const std::uint64_t t = __rdtsc();
@@ -21,6 +20,6 @@ inline std::uint64_t ticks_stop() noexcept {
     return t;
 }
 
-double ticks_to_ns(std::uint64_t ticks) noexcept;  // at the rate the real clock measured
+double ticks_to_ns(std::uint64_t ticks) noexcept;  // at the TSC rate measured once per process
 
 }  // namespace darkstar::testkit

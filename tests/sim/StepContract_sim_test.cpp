@@ -20,10 +20,8 @@ namespace {
 constexpr std::int64_t us = 1'000;
 constexpr std::int64_t second = 1'000'000'000;
 
-// With 50 us links both ways, a ping the step contract wakes for its answer records about 100 us; one
-// that waited for its next send would record about 10 ms. Ticks are converted at the nominal rate,
-// and a seed may run a machine's counter at 1/1.378 to 1.378 of it, so the median's bounds are
-// [100 us, 200 us] widened by that factor. Freezes make a bound on every record unsafe.
+// Counters can run up to 1.378 times faster or slower than nominal, hence the widened bounds.
+// Simulated freezes can stretch any one round trip, so only the median and p99 are bounded.
 TEST(StepContract, PingRecordsTheRealRoundTrip) {
     platform::World world(platform::WorldConfig{testkit::seed(), 15 * second, nullptr, nullptr});
     platform::Machine& m1 = world.add_machine("m1");

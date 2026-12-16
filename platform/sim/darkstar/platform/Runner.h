@@ -48,10 +48,10 @@ constexpr std::string_view type_name() {
 
 }  // namespace detail
 
-// One simulated program's components. Made by World::start; the world runs them.
+// Holds one simulated program's components. World::start makes it and World::run steps them.
 class Runner {
 public:
-    explicit Runner(Machine&) {}  // the simulated program is bound to its machine by the World
+    explicit Runner(Machine&) {}  // the World binds the program to its machine
     Runner(const Runner&) = delete;
     Runner& operator=(const Runner&) = delete;
     ~Runner();
@@ -70,7 +70,7 @@ public:
     }
 
     Program& program() noexcept { return program_; }
-    int run();  // the world runs simulated programs; calling this is a mistake
+    int run();  // asserts, because World::run runs simulated programs
 
 private:
     void add(Placement placement, int core, std::unique_ptr<detail::Slot> slot, std::string_view type);

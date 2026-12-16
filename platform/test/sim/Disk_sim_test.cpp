@@ -98,13 +98,12 @@ TEST(Disk, FlushTimesFollowTheTable) {
     std::sort(times.begin(), times.end());
     EXPECT_GE(times[5'000], 2'000'000);
     EXPECT_LE(times[5'000], 2'200'000);
-    // The table's p99 sits on a knee, where 10,000 samples scatter: bounds about five standard
-    // deviations wide hold for every seed; the table itself is checked in Tables_test.
+    // The p99 sits on a knee of the table and scatters by seed, hence the loose bounds.
     EXPECT_GE(times[9'900], 3'000'000);
     EXPECT_LE(times[9'900], 4'000'000);
 }
 
-// Exercises durability rules in one step sequence; stops with the first failed check's code.
+// Stops with the code of the first check that fails, or 0 once all pass.
 struct DurabilityRules {
     Machine& machine;
     Program& program;
@@ -118,7 +117,7 @@ struct DurabilityRules {
             free_before = *machine.free_disk_bytes("rules");
             (void)file.value().append(bytes(100, 0));
             file.value().start_flush();
-            (void)file.value().append(bytes(50, 100));  // after the flush started: not covered by it
+            (void)file.value().append(bytes(50, 100));  // too late for the flush already started
             if (*machine.free_disk_bytes("rules") != free_before - 150) {
                 program.stop(10);
             }
@@ -245,7 +244,7 @@ TEST(Disk, WorldFileShowsTheBytes) {
     EXPECT_TRUE(world.file(m, "missing").empty());
 }
 
-// The length of machine m1's first flush, in a world where m2 may flush first.
+// How long m1's first flush takes, with or without m2 flushing alongside.
 std::int64_t first_flush_of_m1(std::uint64_t seed, bool other_machine_flushes) {
     struct Times final : SeamObserver {
         std::int64_t start = -1;
@@ -272,15 +271,13 @@ std::int64_t first_flush_of_m1(std::uint64_t seed, bool other_machine_flushes) {
     return times.length;
 }
 
-// A flush's duration is drawn from its own file's sequence: another machine's flushes, removed or
-// added, leave it unchanged, so removing a fault while shrinking a failing run moves no other draw.
+// Shrinking a failing run removes faults, which must not move any other flush's random draw.
 TEST(Disk, FlushTimesAreKeyedPerFile) {
     for (std::uint64_t seed = 1; seed <= 10; ++seed) {
         EXPECT_EQ(first_flush_of_m1(seed, false), first_flush_of_m1(seed, true)) << "seed " << seed;
     }
 }
 
-// Appends, then reopens with truncate: the space is free again.
 struct Truncator {
     Machine& machine;
     Program& program;
@@ -363,7 +360,7 @@ std::expected<void, Error> assemble_filler(Machine& m, Runner& r, const FillConf
     return {};
 }
 
-// A full disk fails the append that does not fit, and every append after it, even one that would.
+// The 1 byte append would fit, but a file that failed once fails every later append.
 TEST(Disk, FullDiskFailsAppendsFromThenOn) {
     std::vector<bool> results;
     WorldConfig config{testkit::seed(), second, nullptr, nullptr};

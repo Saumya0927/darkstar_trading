@@ -8,20 +8,20 @@
 
 namespace darkstar::platform {
 
-// One event as the log keeps it: 32 bytes when written out (to_bytes), little endian.
+// One logged event. to_bytes writes it as 32 little endian bytes.
 struct EventRecord {
     std::int64_t time_ns;
-    std::uint64_t payload_hash;  // hash_bytes of the bytes sent, received or appended
+    std::uint64_t payload_hash;  // hash_bytes of the event's bytes, 0 when it has none
     std::uint32_t size;
-    std::uint32_t detail;  // a link, socket, file, core or step result
+    std::uint32_t detail;  // socket, file, core, port, drop reason, step result or exit code
     std::uint16_t machine, program, component, kind;
 };
 
 // Time 8, machine 2, program 2, component 2, kind 2, size 4, payload hash 8, detail 4.
 std::array<std::byte, 32> to_bytes(const EventRecord& record) noexcept;
 EventRecord from_bytes(std::span<const std::byte, 32> bytes) noexcept;
-// Eight bytes at a time, the last word zero padded, then the length. Each step is a bijection of
-// the running hash, so any one changed word changes the result.
+// Mixes 8 byte words, the last zero padded, then the length. mix is a bijection, so changing any
+// single word changes the hash.
 std::uint64_t hash_bytes(std::span<const std::byte> bytes) noexcept;
 
 // Receives the whole log, a batch at a time, when a run keeps all of it.
@@ -38,7 +38,7 @@ class EventLog {
 public:
     static constexpr std::uint64_t initial_hash = 0xcbf29ce484222325ULL;
     static constexpr std::size_t sink_batch = 64;  // records handed to a sink at a time
-    // One word into the running hash: xor, multiply by an odd constant, fold the high half down.
+    // The xor, odd multiply and xor shift are each invertible, so mix is a bijection of hash.
     static constexpr std::uint64_t mix(std::uint64_t hash, std::uint64_t word) noexcept {
         hash = (hash ^ word) * 0x9E3779B97F4A7C15ULL;
         return hash ^ (hash >> 32);

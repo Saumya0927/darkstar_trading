@@ -22,12 +22,10 @@ struct Scenario {
     ScenarioResult (*run)(std::uint64_t seed, const std::string& log_path);  // "" keeps no log
 };
 
-// The scenario program's main:
-//   --list                          one line per scenario: name limit_s
-//   --scenario <s> --seed <n> [--log <path>] [--heap-shift <bytes>] [--print-hash]
-// Prints the run's identity and replay command first, so even a crash leaves them on screen,
-// then each failure and file hash, then result=<passed|failed> hash=<hex>.
-// Exits 0 passed, 1 failed, 2 usage; the hung step watchdog exits 3.
+// --list prints "<name> <limit_s>" per scenario.
+// --scenario <name> --seed <n> [--log <path>] [--heap-shift <bytes>] [--print-hash] runs one.
+// It prints the identity and replay command first, so a crash still shows them, then failures,
+// file hashes and result=<passed|failed> hash=<hex>. Exits 0 passed, 1 failed, 2 usage, 3 hung.
 int scenario_main(int argc, char** argv, std::span<const Scenario> scenarios);
 
 }  // namespace darkstar::testkit

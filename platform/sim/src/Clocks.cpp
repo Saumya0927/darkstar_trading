@@ -10,13 +10,10 @@ namespace {
 constexpr std::uint64_t nominal = MachineClock::nominal_ticks_per_second;
 constexpr std::int64_t ns_per_second = 1'000'000'000;
 constexpr std::uint64_t counter_start_limit = 1ULL << 44;
-// 2020-01-30 13:30 UTC, the open of the replayed Nasdaq day.
+// 2020-01-30 13:30 UTC, on the replayed Nasdaq day.
 constexpr std::int64_t realtime_start_ns = 1'580'391'000LL * ns_per_second;
 
-// Rates are drawn per seed into one of three bands: in 90 percent of seeds every machine is
-// within 5 ppm of nominal, in 8 percent within 0.5 percent, in 2 percent the fastest may run up
-// to 1.9 times the slowest. The failover protocol tolerates clocks that differ by less than a
-// factor of 2, because its grace period is at least twice its lease, so seeds stay inside that.
+// The seed picks one band for the whole run, then each machine draws its rate within it.
 std::uint64_t draw_rate(std::uint64_t seed, std::uint32_t machine) noexcept {
     const std::uint64_t band = below(draw(seed, Stream::clock, 0, 0), 100);
     const std::uint64_t raw = draw(seed, Stream::clock, 1 + machine, 0);
@@ -28,6 +25,7 @@ std::uint64_t draw_rate(std::uint64_t seed, std::uint32_t machine) noexcept {
         const std::uint64_t spread = nominal * 5 / 1'000;
         return nominal - spread + below(raw, 2 * spread + 1);
     }
+    // Up to 1.9 (1.378 squared) times apart, under the factor of 2 the failover protocol allows.
     const std::uint64_t lo = nominal * 1'000 / 1'378;
     const std::uint64_t hi = nominal * 1'378 / 1'000;
     return lo + below(raw, hi - lo + 1);
@@ -44,8 +42,7 @@ MachineClock::MachineClock(std::uint64_t seed, std::uint32_t machine_index) noex
                                                    2'000'001)) -
                    1'000'000) {}
 
-// Split at whole seconds, so no 128 bit division is needed: floor(e * rate / 1e9) equals
-// (e / 1e9) * rate + floor((e % 1e9) * rate / 1e9), and the second product stays below 2^64.
+// Whole seconds and the remainder scale apart, so no 128 bit division is needed.
 Ticks MachineClock::counter_at(std::int64_t time_ns) const noexcept {
     DARKSTAR_ASSERT(time_ns >= base_ns_ && "a counter reading from before the counter started");
     const auto elapsed = static_cast<std::uint64_t>(time_ns - base_ns_);
@@ -70,7 +67,7 @@ std::int64_t MachineClock::time_of(Ticks counter) const noexcept {
     return base_ns_ + static_cast<std::int64_t>(ns > limit ? limit : ns);
 }
 
-// Split the same way, at whole multiples of the nominal rate.
+// Drifts with the counter's rate. Split like counter_at to stay in 64 bits.
 std::int64_t MachineClock::kernel_time_at(std::int64_t time_ns) const noexcept {
     DARKSTAR_ASSERT(time_ns >= 0 && "simulated time starts at 0");
     const auto t = static_cast<std::uint64_t>(time_ns);

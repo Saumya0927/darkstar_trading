@@ -20,18 +20,18 @@ public:
     ~UdpSocket();
 
     [[nodiscard]] WakeId wake_id() const noexcept;
-    [[nodiscard]] Endpoint local() const noexcept;           // the bound address, for port 0
-    [[nodiscard]] std::uint64_t truncated() const noexcept;  // dropped because they did not fit
-    // Datagrams the kernel discarded before this socket read them, mostly for a full receive
-    // buffer; a system call, for monitoring, not for every step.
+    [[nodiscard]] Endpoint local() const noexcept;           // bound address, port 0 resolved
+    [[nodiscard]] std::uint64_t truncated() const noexcept;  // dropped as too big for their slot
+    // Datagrams the kernel dropped before they were read, usually from a full receive buffer.
+    // Costs a system call, so use it for monitoring, not every step.
     [[nodiscard]] std::expected<std::uint64_t, Error> dropped() const noexcept;
-    // At most 32 a call; 0 when nothing is waiting.
+    // Fills up to 32 slots and returns how many. 0 when nothing is waiting.
     [[nodiscard]] std::expected<std::size_t, Error> receive_batch(std::span<Datagram> slots) noexcept;
-    // false: the kernel's queue is full.
+    // false, with nothing sent, when the kernel's send queue is full.
     [[nodiscard]] std::expected<bool, Error> send(Endpoint to, std::span<const std::byte> bytes) noexcept;
-    // Fixes the peer: the address-free send goes to it, and only its datagrams arrive from then on.
+    // After this, the send without an address goes to peer, and only peer's datagrams arrive.
     [[nodiscard]] std::expected<void, Error> connect(Endpoint peer) noexcept;
-    // To the peer; skips the per-send route lookup.
+    // Sends to the connected peer, skipping the route lookup sendto does on every call.
     [[nodiscard]] std::expected<bool, Error> send(std::span<const std::byte> bytes) noexcept;
 
     struct Batch;  // the receive call's message headers, built once
@@ -43,7 +43,7 @@ private:
     int fd_ = -1;
     Endpoint local_{};
     std::uint64_t truncated_ = 0;
-    // Behind a pointer: the headers point into the block itself, and the socket moves.
+    // Behind a pointer since the headers point into it and the socket can move.
     std::unique_ptr<Batch> batch_;
 };
 

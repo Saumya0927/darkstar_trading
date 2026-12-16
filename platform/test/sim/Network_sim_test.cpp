@@ -57,7 +57,7 @@ struct Counts {
     std::vector<std::uint32_t> order;  // tags in arrival order
 };
 
-// Sends `count` datagrams, `per_step` each step, `gap_ns` apart in steps, to the receiver.
+// Sends `count` tagged datagrams, `per_step` per step, waiting `gap_ns` between steps.
 struct Sender {
     Clock& clock;
     Program& program;
@@ -122,7 +122,6 @@ struct PairConfig {
     bool register_wake = true;
 };
 
-// The receiver's program, on its own machine; binds port 9000.
 std::expected<void, Error> assemble_receiver(Machine& m, Runner& r, const PairConfig& c) {
     auto socket = m.udp(Endpoint{0, 9000});
     if (!socket) {
@@ -233,7 +232,7 @@ TEST(Network, RegisteredDataWakesAtOnce) {
     world.start(a, "tx", assemble_sender, c);
     testkit::run_world(world);
     ASSERT_EQ(counts.received, 5U);
-    // The receiver idles 1 ms at a time; data must step it at the delivery, not at its next idle.
+    // The receiver idles 1 ms at a time, so a step within 30 us of a delivery means data woke it.
     for (const Seen& d : recorder.of(EventKind::delivery)) {
         const auto next = std::find_if(recorder.events.begin(), recorder.events.end(), [&](const Seen& s) {
             return s.kind == EventKind::step_start && s.machine == d.machine && s.time >= d.time;
@@ -278,7 +277,7 @@ TEST(Network, StepCostAdvancesClock) {
     Machine& a = world.add_machine("a");
     world.start(a, "p", assemble_probe, ProbeConfig{&readings});
     testkit::run_world(world);
-    // 3.1 us at this machine's own rate, to within the one tick a rounded down counter can lose.
+    // A send costs 3.1 us in this machine's ticks, give or take one tick of rounding.
     const auto expected = static_cast<std::int64_t>(
         static_cast<unsigned __int128>(3'100) * MachineClock(seed, 0).rate() / 1'000'000'000U);
     const auto spent = static_cast<std::int64_t>(readings[1] - readings[0]);
@@ -295,12 +294,12 @@ TEST(Network, ReceiveCosts) {
         Machine& a = world.add_machine("a");
         Machine& b = world.add_machine("b");
         world.set_link(a, b, LinkSettings{10 * us, 0, 0, 0});
-        // Not woken by data: it idles 1 ms and then finds every datagram waiting.
+        // No wake on data, so the receiver idles 1 ms and finds the whole batch waiting.
         PairConfig c{&counts, batch, batch, 16, ms, &b, &world, true, false};
         world.start(b, "rx", assemble_receiver, c);
         world.start(a, "tx", assemble_sender, c);
         testkit::run_world(world);
-        // The receiver's step that took the whole batch lasts the base 1 us plus the receive charge.
+        // The step that takes the batch costs the 1 us base plus the receive charge.
         bool checked = false;
         std::int64_t start = 0;
         std::uint64_t received = 0;
@@ -380,7 +379,7 @@ TEST(Network, SendOutsideAStep) {
     EXPECT_EQ(counts.received, 1U);
 }
 
-// Takes one datagram per step and asks to sleep far ahead: unread data must still step it.
+// Takes one datagram a step and asks to sleep 100 s, so only data can wake it.
 struct OneAtATime {
     Clock& clock;
     UdpSocket socket;
@@ -410,8 +409,7 @@ TEST(Network, UnreadDataKeepsAComponentReady) {
     World world(WorldConfig{testkit::seed(), 10 * ms, nullptr, nullptr});
     Machine& a = world.add_machine("a");
     Machine& b = world.add_machine("b");
-    // Every datagram is duplicated with no jitter, so two copies wait together and the receiver,
-    // taking one per step, has data left after each step that only the unread rule wakes it for.
+    // Each datagram arrives twice at the same instant, so data is still unread after every step.
     world.set_link(a, b, LinkSettings{10 * us, 0, 0, 1'000'000});
     PairConfig c{&counts, 3, 3, 16, ms, &b, &world, true};
     world.start(b, "rx", assemble_one_at_a_time, c);
@@ -480,7 +478,7 @@ TEST(Network, SetLinkRejectsBadSettings) {
     EXPECT_DEATH(world.set_link(a, b, LinkSettings{10, 0, 1'000'001, 0}), "link");
 }
 
-// Binds every ephemeral port, 1,000 a step as a real component would spread work, then one more.
+// Binds all 28,232 ephemeral ports, 1,000 per step, then tries one more.
 struct PortHog {
     Clock& clock;
     Program& program;
@@ -518,7 +516,7 @@ TEST(Network, EphemeralPortsRunOutWithAnError) {
     EXPECT_EQ(testkit::run_world(world).exits[0].code, 0);
 }
 
-// Sends to an address no machine has: the datagram is dropped as having no socket.
+// Sends once to an address no machine has, then stops.
 struct Stray {
     Clock& clock;
     Program& program;
@@ -552,7 +550,7 @@ TEST(Network, SendToNoMachineIsDropped) {
     EXPECT_EQ(drops[0].channel, 2U);  // no socket
 }
 
-// Keeps every send's bytes as the observer saw them.
+// Counts sends whose bytes differ from the payload their tag implies.
 struct ByteChecker final : SeamObserver {
     std::uint64_t sends = 0;
     std::uint64_t wrong = 0;
@@ -570,9 +568,7 @@ struct ByteChecker final : SeamObserver {
     }
 };
 
-// 2,000 sends of 1,400 bytes in steps of 1,000: well over a mebibyte of payloads waits for the
-// observer at once, so the held payloads are compacted while some are still held; every send must
-// still reach the observer with its own bytes.
+// 1,000 sends of 1,400 bytes per step hold over 1 MiB at once, enough to force compaction.
 TEST(Network, ObserverSeesEveryPayloadAfterCompaction) {
     ByteChecker checker;
     Counts counts;
@@ -594,7 +590,6 @@ struct SourcesConfig {
     std::vector<Endpoint>* sources;
 };
 
-// Records the source of every datagram it receives.
 struct SourceRecorder {
     UdpSocket socket;
     std::vector<Endpoint>& sources;
@@ -623,7 +618,7 @@ std::expected<void, Error> assemble_connected_listener(Machine& m, Runner& r, co
     return {};
 }
 
-// Sends one datagram from port 7000 to the listener, from assemble, and keeps the socket.
+// Sends one datagram to the listener during assemble, then holds the socket open.
 std::expected<void, Error> assemble_port_7000_sender(Machine& m, Runner& r, const SourcesConfig& c) {
     auto socket = m.udp(Endpoint{0, 7000});
     if (!socket) {
@@ -645,7 +640,7 @@ std::expected<void, Error> assemble_port_7000_sender(Machine& m, Runner& r, cons
     return {};
 }
 
-// The same port on another machine is not the peer: a connected socket matches address and port.
+// b and c both send from port 7000, but only b is the connected peer.
 TEST(Network, ConnectedSocketMatchesAddressAndPort) {
     std::vector<Endpoint> sources;
     World world(WorldConfig{testkit::seed(), 100 * ms, nullptr, nullptr});

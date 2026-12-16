@@ -28,7 +28,7 @@ std::uint64_t Source::draw(std::uint64_t bound) {
 Gen<std::int64_t> integers(std::int64_t lo, std::int64_t hi) {
     return {[lo, hi](Source& source) -> std::int64_t {
         using Wide = __int128;
-        // The number of values in the range; 0 when it is the whole 64 bit range.
+        // Count of values in the range, which wraps to 0 (unbounded) for the full 64 bit range.
         const auto span = static_cast<std::uint64_t>(static_cast<Wide>(hi) - lo + 1);
         const Wide c = source.draw(span);
         if (lo >= 0) {

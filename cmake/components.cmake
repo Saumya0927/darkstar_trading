@@ -4,7 +4,7 @@ include(GoogleTest)
 set(DARKSTAR_DEPENDS_FILE "${CMAKE_BINARY_DIR}/darkstar_depends.txt")
 file(WRITE "${DARKSTAR_DEPENDS_FILE}" "")
 
-# One test executable with one CTest label; each GoogleTest test becomes its own CTest test.
+# One test executable under one CTest label. Each GoogleTest test is its own CTest test.
 function(darkstar_tests target)
   cmake_parse_arguments(ARG "" "LABEL" "SOURCES;LIBS" ${ARGN})
   if(NOT ARG_LABEL OR NOT ARG_SOURCES)
@@ -12,11 +12,11 @@ function(darkstar_tests target)
   endif()
   add_executable(${target} ${ARG_SOURCES})
   target_link_libraries(${target} PRIVATE ${ARG_LIBS} darkstar_warnings darkstar_testkit_main)
-  # PRE_TEST: list the tests when ctest runs, never by running a sanitized binary at build time.
+  # PRE_TEST lists the tests when ctest runs, so the build never runs a sanitized binary.
   gtest_discover_tests(${target} DISCOVERY_MODE PRE_TEST PROPERTIES LABELS ${ARG_LABEL})
 endfunction()
 
-# A component: darkstar/<name>/ built into darkstar_<name>, with one executable per test role.
+# Builds darkstar/<name>/ into darkstar_<name>, with one test executable per test role.
 function(darkstar_component name)
   cmake_parse_arguments(ARG ""  ""
     "SOURCES;DEPENDS;TESTS;SIM_TESTS;REAL_TESTS;KERNEL_TESTS;BENCHES;FUZZERS" ${ARGN})
@@ -51,7 +51,7 @@ function(darkstar_component name)
     darkstar_tests(${lib}_kernel_tests LABEL kernel SOURCES ${ARG_KERNEL_TESTS} LIBS ${lib})
   endif()
   if(ARG_BENCHES AND DARKSTAR_PLATFORM STREQUAL "real")
-    # Run on the development machine through scripts/bench.sh; each file's main calls bench_main.
+    # Run through scripts/bench.sh. Each file's main calls bench_main.
     add_executable(${lib}_bench ${ARG_BENCHES})
     target_link_libraries(${lib}_bench PRIVATE ${lib} darkstar_testkit darkstar_warnings)
   endif()
@@ -62,8 +62,8 @@ function(darkstar_component name)
   endforeach()
 endfunction()
 
-# A fuzz target, fed bytes only. In the fuzz preset it is a libFuzzer program that runs 60 s on a
-# copy of its saved corpus (label fuzz); in every preset its saved corpus replays (label unit).
+# Every preset replays the saved corpus as a unit test. The fuzz preset also builds a libFuzzer
+# program that runs 60 s on a copy of the corpus (label fuzz).
 function(darkstar_fuzz name)
   cmake_parse_arguments(ARG "" "SOURCE;CORPUS" "LIBS" ${ARGN})
   set(corpus "${CMAKE_CURRENT_SOURCE_DIR}/${ARG_CORPUS}")
@@ -73,7 +73,7 @@ function(darkstar_fuzz name)
   set_tests_properties(${name}_replay PROPERTIES LABELS unit)
   if(DARKSTAR_FUZZ)
     add_executable(${name} ${ARG_SOURCE})
-    # Ubuntu's libFuzzer runtime is built against GNU's standard library: link it by full path.
+    # Ubuntu's libFuzzer runtime is built against libstdc++, so link that by full path.
     target_link_libraries(${name} PRIVATE ${ARG_LIBS} darkstar_warnings
       /usr/lib/gcc/x86_64-linux-gnu/15/libstdc++.so)
     target_link_options(${name} PRIVATE -fsanitize=fuzzer)

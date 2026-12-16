@@ -36,11 +36,11 @@ void pause_1ms() {
     nanosleep(&pause, nullptr);
 }
 
-// A started program. A failed assertion returns from the test early, so the destructor kills and
-// reaps whatever is still running: no program outlives its test or holds ctest's output open.
+// A spawned program. The destructor kills and reaps it, so a failed assertion that returns early
+// leaves nothing running to hold ctest's output open.
 class Child {
 public:
-    // Standard output and error go to the files named, or stay the test's own when the names are empty.
+    // Empty names leave stdout and stderr as the test's own.
     Child(const std::string& program, std::vector<std::string> args, const std::string& out = {},
           const std::string& err = {}) {
         std::vector<char*> argv;
@@ -74,7 +74,7 @@ public:
     [[nodiscard]] bool started() const { return pid_ > 0; }
     void signal(int number) const { kill(pid_, number); }
 
-    // The exit code, or -1 if the program is still running after `limit`, a bound on a hang only.
+    // The exit code, or -1 if still running after `limit`, which only catches hangs.
     int exit_code(milliseconds limit) {
         const auto give_up = std::chrono::steady_clock::now() + limit;
         int status = 0;
@@ -92,14 +92,13 @@ private:
     pid_t pid_ = -1;
 };
 
-// A port that was free a moment ago: bound to port 0, read, and released.
+// A port that was free a moment ago, found by binding port 0 and releasing it.
 std::uint16_t free_port(platform::Machine& machine) {
     const auto socket = machine.udp(platform::Endpoint{.address = loopback, .port = 0});
     return socket ? socket->local().port : 0;
 }
 
-// Pings sent before pong binds its port are lost, so wait until pong answers one; probing never
-// holds pong's port, which would make pong's own bind fail.
+// Pings sent before pong has bound its port are lost, so wait until it answers one.
 bool wait_until_answering(platform::Machine& machine, std::uint16_t port) {
     auto probe = machine.udp(platform::Endpoint{.address = loopback, .port = 0});
     if (!probe) {
@@ -169,8 +168,6 @@ TEST(PingPair, NoPongNoRecords) {
     EXPECT_EQ(file->appended(), 0U);
 }
 
-// --help anywhere asks for the usage line: printed to standard output, and not an error. A command
-// line that is wrong is one: its problems go to standard error with exit code 2.
 TEST(PingPair, HelpIsNotAnError) {
     const std::string out = testkit::scratch_path("help.out");
     const std::string err = testkit::scratch_path("help.err");

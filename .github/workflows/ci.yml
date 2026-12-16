@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  # Ubuntu archive snapshot holding the development machine's package versions.
+  # Ubuntu archive snapshot that has the versions pinned in cmake/toolchain-versions.txt.
   SNAPSHOT: 20261212T120000Z
 
 jobs:

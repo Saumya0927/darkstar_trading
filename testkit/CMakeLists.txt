@@ -1,4 +1,4 @@
-# Test support: linked only by tests, benchmarks, fuzz targets and test programs.
+# Test support, linked only into tests, benchmarks, fuzz targets and test programs.
 if(DARKSTAR_PLATFORM STREQUAL "real")
   set(testkit_platform_sources src/Bench.cpp src/RunProgram_real.cpp)
 else()
@@ -16,7 +16,7 @@ if(DARKSTAR_PLATFORM STREQUAL "sim")
 endif()
 target_link_libraries(darkstar_testkit PUBLIC darkstar_platform GTest::gtest PRIVATE darkstar_warnings)
 
-# The GoogleTest main of every test executable: --seed, and each test's seed and replay command.
+# GoogleTest main for every test executable. Adds --seed and prints each test's replay command.
 add_library(darkstar_testkit_main STATIC src/test_main.cpp)
 target_link_libraries(darkstar_testkit_main PUBLIC darkstar_testkit PRIVATE darkstar_warnings)
 
@@ -36,7 +36,7 @@ darkstar_fuzz(darkstar_testkit_fuzz_Generators
   LIBS darkstar_testkit)
 
 if(DARKSTAR_PLATFORM STREQUAL "real")
-  # Benchmarks run on the development machine only, through scripts/bench.sh.
+  # Timing needs a quiet pinned core, so the bench label keeps this out of the CI test presets.
   add_executable(darkstar_testkit_bench_selftest test/SelfTest_bench.cpp)
   target_link_libraries(darkstar_testkit_bench_selftest PRIVATE darkstar_testkit darkstar_warnings)
   add_test(NAME bench_selftest
@@ -46,7 +46,7 @@ if(DARKSTAR_PLATFORM STREQUAL "real")
   set_tests_properties(bench_selftest PROPERTIES LABELS bench)
 endif()
 
-# The seed runner and the scenario main both platforms use; their test runs fake scenarios.
+# Seed runner and scenario main for both platforms. The real build tests them on fake scenarios.
 add_executable(darkstar_seeds src/seeds_main.cpp)
 target_link_libraries(darkstar_seeds PRIVATE darkstar_testkit darkstar_warnings)
 set_target_properties(darkstar_seeds PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")

@@ -10,8 +10,8 @@ FetchContent_Declare(
   SYSTEM)
 FetchContent_MakeAvailable(googletest)
 
-# The engine. For changes made to the engine and the system together, configure with
-# -DFETCHCONTENT_SOURCE_DIR_DARKSTAR_HFT=<local checkout>.
+# The matching engine. To build against a local checkout, configure with
+# -DFETCHCONTENT_SOURCE_DIR_DARKSTAR_HFT=<path>.
 FetchContent_Declare(
   darkstar_hft
   GIT_REPOSITORY https://github.com/Saumya0927/darkstar_hft.git
@@ -20,8 +20,8 @@ FetchContent_Declare(
   SYSTEM)
 FetchContent_MakeAvailable(darkstar_hft)
 
-# The engine must add its tests and flags only as the top level project; an older engine would
-# put its sanitizer flags and tests into this build. Fail loudly instead of building it.
+# An engine without the PROJECT_IS_TOP_LEVEL guard would add its tests and sanitizer flags to
+# this build.
 file(READ "${darkstar_hft_SOURCE_DIR}/CMakeLists.txt" darkstar_hft_cmake)
 if(NOT darkstar_hft_cmake MATCHES "PROJECT_IS_TOP_LEVEL")
   message(FATAL_ERROR "darkstar_hft at ${darkstar_hft_SOURCE_DIR} predates its consumer guard; "

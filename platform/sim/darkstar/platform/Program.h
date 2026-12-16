@@ -14,7 +14,7 @@ public:
     Program(const Program&) = delete;
     Program& operator=(const Program&) = delete;
 
-    void stop(int exit_code) noexcept;  // 0 to 255; the first stop decides the exit code
+    void stop(int exit_code) noexcept;  // 0 to 255, and the first stop decides the exit code
 
 private:
     friend class Runner;

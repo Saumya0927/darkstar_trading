@@ -49,10 +49,8 @@ std::vector<PingMessage> pings_waiting(platform::UdpSocket& socket) {
     return pings;
 }
 
-// A step 3.5 or more beats late sends one ping and asks to wake at the first beat of the schedule
-// after it sent, not at the beats it missed, which would send a burst. The send happens somewhere
-// between the clock readings either side of the step, so the test checks order, not an exact time:
-// a test thread paused at the wrong moment only moves the send later.
+// Step 2.5 beats past the wake ping asked for. The exact send time is unknown, so the new wake is
+// checked against clock readings taken either side of the step.
 TEST(Ping, SkipsTheBeatsItMissed) {
     Rig rig;
     auto socket = rig.machine.udp(any_loopback_port);
@@ -105,8 +103,7 @@ std::expected<void, platform::Error> assemble_pair(platform::Machine& machine, p
                                     .path = config.path, .core = testkit::first_allowed_core()});
 }
 
-// The first flush, after 100 records, fails: ping stops with exit code 4 within a few pings, not
-// after all 300 and the final flush.
+// The first flush, after 100 records, is the one that fails.
 TEST(Ping, FailedFlushStopsPingAtOnce) {
     const PairConfig config{.count = 300, .path = testkit::scratch_path("failed_flush.bin")};
     faults::fdatasync_failures = 1;
@@ -119,7 +116,7 @@ TEST(Ping, FailedFlushStopsPingAtOnce) {
     EXPECT_LE(file->appended(), 110 * record_bytes);
 }
 
-// The pong this ping sends to need not exist: each test fails ping's first send or receive.
+// No pong is needed, since each test fails ping's first send or receive.
 PingConfig lone_ping(const std::string& path) {
     return PingConfig{.local = any_loopback_port, .pong = {.address = 0x7F000001, .port = 9},
                       .count = 5, .path = testkit::scratch_path(path), .core = testkit::first_allowed_core()};

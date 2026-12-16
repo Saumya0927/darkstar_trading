@@ -1,4 +1,5 @@
-// Replays a fuzz target's saved corpus as an ordinary test, in every preset.
+// Replays a fuzz target's saved corpus folders, given as arguments, as an ordinary test in every
+// preset. Fails if they hold no inputs, so a wrong path can't pass.
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>

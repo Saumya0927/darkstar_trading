@@ -1,5 +1,5 @@
-// The GoogleTest main of every test executable: takes --seed, and prints each test's seed and
-// the command that replays it before the test runs, so even a crash leaves them on screen.
+// GoogleTest main for every test executable. Accepts --seed=N and prints each test's seed and
+// replay command before it runs, so a crash still leaves them on screen.
 #include "darkstar/testkit/Seed.h"
 
 #include <gtest/gtest.h>

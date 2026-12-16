@@ -1,4 +1,4 @@
-// The seam's contract, built against each platform: files.
+// Built and run against both the real and the simulated seam.
 #include "darkstar/platform/Machine.h"
 #include "darkstar/platform/Runner.h"
 #include "darkstar/testkit/Cores.h"
@@ -28,7 +28,6 @@ std::vector<std::byte> pattern(std::size_t size, std::uint64_t start) {
     return out;
 }
 
-// Appends 1,000 records of 1 to 4,096 bytes, then reads the whole file back in order.
 struct InOrder {
     Program& program;
     File file;
@@ -65,7 +64,6 @@ TEST(FileContract, AppendedBytesReadBackInOrder) {
     EXPECT_EQ(testkit::run_program(assemble_in_order, PathConfig{testkit::scratch_path("order")}), 0);
 }
 
-// Appends, starts a flush, and waits without blocking until durable() reaches appended().
 struct Flusher {
     Clock& clock;
     Program& program;
@@ -107,8 +105,7 @@ TEST(FileContract, DurableReachesAppendedAfterFlush) {
     EXPECT_EQ(testkit::run_program(assemble_flusher, PathConfig{testkit::scratch_path("flush")}), 0);
 }
 
-// Writes 100 bytes and flushes them, closes the file, then reopens it without truncating:
-// the old bytes stay, appended() counts them, and durable() starts at 0 for the new handle.
+// A new handle's durable() starts at 0, even for bytes an earlier handle flushed.
 struct Reopener {
     Machine& machine;
     Program& program;
@@ -168,7 +165,6 @@ TEST(FileContract, ReopenKeepsOldBytes) {
     EXPECT_EQ(testkit::run_program(assemble_reopener, PathConfig{testkit::scratch_path("reopen")}), 0);
 }
 
-// Opens an existing file with truncate: it is empty.
 struct Truncator {
     Machine& machine;
     Program& program;

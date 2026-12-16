@@ -1,5 +1,4 @@
-// open_file when an allocation fails part way: whatever it opened or created must be gone again.
-// Its own program, because it replaces the global operator new.
+// A separate program, because it replaces the global operator new.
 #include "darkstar/platform/Machine.h"
 #include "darkstar/testkit/ScratchDir.h"
 
@@ -12,7 +11,7 @@
 
 namespace {
 
-int armed = -1;  // the allocation, counted from 0, that throws; -1: none
+int armed = -1;  // allocations to allow before one throws, or -1 for never
 
 int open_descriptors() {
     int n = 0;
@@ -44,8 +43,6 @@ void operator delete(void* p, std::size_t) noexcept { std::free(p); }  // NOLINT
 namespace darkstar::platform {
 namespace {
 
-// Fails the first allocation of open_file, then the second, and so on until one call allocates
-// nothing it cannot survive: after every failure the new file is gone and no descriptor is left.
 TEST(OpenFileAlloc, EveryFailedAllocationLeavesNothing) {
     const testkit::ScratchDir dir("darkstar-alloc");
     Machine machine{CorePlan{}};
@@ -59,7 +56,7 @@ TEST(OpenFileAlloc, EveryFailedAllocationLeavesNothing) {
             auto file = machine.open_file(path, false);
             armed = -1;
             if (file) {
-                break;  // allocation k was never reached: every earlier one has been tried
+                break;  // open_file never reached allocation k, so every one has been tried
             }
         } catch (const std::bad_alloc&) {
             threw = true;

@@ -28,8 +28,7 @@ Ping::Ping(platform::Clock& clock, platform::Program& program, platform::UdpSock
     }
 }
 
-// An answer counts once, and only while its ping's slot still holds it: the slot is reused 256
-// pings later by a ping sent at a later counter, so an older answer no longer matches.
+// Accept each answer once, and only while its slot still holds that ping.
 bool Ping::take(const PingMessage& answer) {
     if (answer.sequence >= sent_) {
         return false;
@@ -55,7 +54,7 @@ bool Ping::record(const PingMessage& answer, platform::Ticks arrived) {
 }
 
 platform::StepResult Ping::step() {
-    // A failed flush is permanent: stop now, not after every remaining ping and the final flush.
+    // A failed flush is permanent, so stop at once.
     if (!file_.durable()) {
         program_.stop(file_failed);
         return idle;
@@ -90,10 +89,10 @@ platform::StepResult Ping::step() {
             program_.stop(network_failed);
             return idle;
         }
-        // A full send queue (false) loses this ping; its sequence number shows as a gap in the file.
+        // A full queue (false) drops this ping. Its sequence number shows as a gap in the file.
         sends_[sent_ % window] = Sent{.at = now, .awaiting = true};
         ++sent_;
-        // The next beat after now: a late step skips the beats it missed rather than sending a burst.
+        // The next beat after now, so a late step skips the beats it missed.
         next_send_ = first_send_ + ((now - first_send_) / interval_ + 1) * interval_;
         if (sent_ < count_) {
             return wake_at(next_send_);

@@ -37,7 +37,7 @@ struct Pair {
 using PongAssemble = std::expected<void, platform::Error> (*)(platform::Machine&, platform::Runner&,
                                                               const PongConfig&);
 
-// Ping on m1 and a pong on m2, then the records ping left on m1's disk.
+// Runs ping on m1 against a pong on m2, and returns the records ping wrote.
 Pair run_pair(std::uint64_t pings, platform::LinkSettings answers, PongAssemble pong = assemble_pong,
               platform::SeamObserver* observer = nullptr, std::uint64_t disk_bytes = 0) {
     platform::WorldConfig config{testkit::seed(), 10 * second, observer, nullptr};
@@ -81,9 +81,8 @@ TEST(Ping, NumbersPingsFromZeroUpByOne) {
     }
 }
 
-// Links take 50 us each way, so no answer comes back sooner than 100 us, and one that waited for
-// ping's next send would take about 10 ms; pings keep a 10 ms beat. Ticks are converted at the
-// nominal rate, and a seed may run m1's counter as slow as 1/1.378 of it, so the floor is 50 us.
+// Links take 50 us each way. The 50 us floor allows for m1's counter running up to 1.378 times
+// slower than nominal, and a median over 1 ms would mean answers waited for the next send.
 TEST(Ping, RecordHoldsSendAndArrival) {
     const Pair pair = run_pair(20, steady);
     ASSERT_EQ(pair.records.size(), 20U);
@@ -99,8 +98,7 @@ TEST(Ping, RecordHoldsSendAndArrival) {
     EXPECT_LT(round_trips[round_trips.size() / 2], pair.ticks_per_second / 1'000);
 }
 
-// Each ping leaves on a beat of its own schedule, within 100 us of it in most cases, not whenever a
-// poll happens to run.
+// A ping sent from a 1 ms idle retry would usually miss its beat by more than 100 us.
 TEST(Ping, SendsOnTheBeat) {
     const Pair pair = run_pair(50, steady);
     ASSERT_EQ(pair.records.size(), 50U);
@@ -114,8 +112,8 @@ TEST(Ping, SendsOnTheBeat) {
     EXPECT_LT(past_beat[past_beat.size() / 2], pair.ticks_per_second / 10'000);
 }
 
-// Answers 1.5 s late are still within the last 256 pings (2.56 s at the beat, 1.86 s on the fastest
-// counter a seed draws), so they are recorded.
+// A 1.5 s delay fits in the 256 ping window, which spans 2.56 s of beats, or 1.86 s on the
+// fastest counter a seed can draw.
 TEST(Ping, AcceptsAnAnswerSecondsLate) {
     const Pair pair = run_pair(300, platform::LinkSettings{.delay_ns = 1'500'000 * us, .jitter_ns = 0,
                                                            .loss_ppm = 0, .duplicate_ppm = 0});
@@ -132,8 +130,7 @@ TEST(Ping, PingWithoutAnAnswerGetsNoRecord) {
     EXPECT_TRUE(pair.records.empty());
 }
 
-// Answers take 155 ms, so the last few arrive after ping's final 100 ms wait: ping records none of
-// those and still stops, with every record from before.
+// 155 ms answers outlast ping's final 100 ms wait, so the last few go unrecorded.
 TEST(Ping, AnswerAfterTheLastWaitIsNotRecorded) {
     const Pair pair = run_pair(20, platform::LinkSettings{.delay_ns = 155'000 * us, .jitter_ns = 0,
                                                           .loss_ppm = 0, .duplicate_ppm = 0});
@@ -145,9 +142,7 @@ TEST(Ping, AnswerAfterTheLastWaitIsNotRecorded) {
     }
 }
 
-// A flush takes at least 1.8 ms and answers come 10 ms apart, so some delay in this 1 ms sweep lands
-// an answer while the final flush runs; recording it would leave bytes no flush covers, and ping
-// would never stop.
+// Sweep the delay so some answer lands during the final flush.
 TEST(Ping, StopsWhenAnAnswerArrivesDuringTheFinalFlush) {
     for (std::int64_t delay_ms = 100; delay_ms <= 140; ++delay_ms) {
         const Pair pair = run_pair(20, platform::LinkSettings{.delay_ns = delay_ms * 1'000 * us, .jitter_ns = 0,
@@ -156,7 +151,7 @@ TEST(Ping, StopsWhenAnAnswerArrivesDuringTheFinalFlush) {
     }
 }
 
-// Answers take 60 ms, less than ping's final 100 ms wait, so even the last ping's answer is recorded.
+// 60 ms answers fit in ping's final 100 ms wait.
 TEST(Ping, WaitsForAnswersAfterTheLastPing) {
     const Pair pair = run_pair(20, platform::LinkSettings{.delay_ns = 60'000 * us, .jitter_ns = 0, .loss_ppm = 0,
                                                           .duplicate_ppm = 0});
@@ -164,7 +159,7 @@ TEST(Ping, WaitsForAnswersAfterTheLastPing) {
     EXPECT_EQ(pair.records.size(), 20U);
 }
 
-// A 100 byte disk holds four records: the fifth append fails, and ping stops with exit code 4.
+// A 100 byte disk holds four records, so the fifth append fails (exit code 4).
 TEST(Ping, FailedAppendStopsPing) {
     const Pair pair = run_pair(20, steady, assemble_pong, nullptr, 100);
     EXPECT_EQ(pair.ping_exit, 4);
@@ -191,7 +186,7 @@ TEST(Ping, FailedSendStopsPing) {
 
 std::vector<PingMessage> heard;  // what the noisy pong received, in order
 
-// Answers each ping with a copy of it twice, plus answers ping never sent and a short datagram.
+// Echoes each ping twice, after an unsent sequence, a wrong send time and a 5 byte datagram.
 struct NoisyPong {
     platform::Program& program;
     platform::UdpSocket socket;
@@ -267,8 +262,6 @@ struct Events final : platform::SeamObserver {
     }
 };
 
-// A flush starts after every 100 records and once more at the end, and ping stops only after
-// the last flush is done.
 TEST(Ping, FlushesEveryHundredRecordsAndBeforeStopping) {
     Events events;
     const Pair pair = run_pair(250, steady, assemble_pong, &events);
@@ -292,7 +285,7 @@ TEST(Ping, FlushesEveryHundredRecordsAndBeforeStopping) {
 }
 
 TEST(Ping, AssembleReportsAFailedBind) {
-    // 10.0.0.99: the simulated machine is 10.0.0.1, so binding there fails.
+    // The simulated machine is 10.0.0.1, so binding 10.0.0.99 fails.
     const PingConfig elsewhere{.local = {.address = 0x0A000063, .port = 9000},
                                .pong = {.address = 0x0A000001, .port = 9001},
                                .count = 10, .path = "pings.bin", .core = 1};

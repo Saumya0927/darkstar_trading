@@ -11,7 +11,7 @@ namespace darkstar::platform {
 namespace {
 
 TEST(Random, SplitMixKnownValues) {
-    // Reference outputs of Vigna's splitmix64.c: state 0, then state 0 plus one gamma step.
+    // Expected values from Vigna's reference splitmix64.c.
     EXPECT_EQ(splitmix64(0), 0xe220a8397b1dcdafULL);
     EXPECT_EQ(splitmix64(0x9e3779b97f4a7c15ULL), 0x6e789e6aa1b965f4ULL);
     EXPECT_EQ(splitmix64(1), 0x910a2dec89025cc1ULL);

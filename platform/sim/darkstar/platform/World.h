@@ -36,8 +36,8 @@ struct WorldConfig {
     SeamObserver* observer;  // may be null
     EventSink* sink;         // may be null: then only the most recent records are kept
     std::size_t ring_records = 65'536;
-    // Each machine's disk size; 0 draws it from the seed, 64 to 512 GiB. A small disk lets a test
-    // reach the full disk, and bounds the host memory a runaway journal can take.
+    // Each machine's disk size, or 0 to draw 64 to 512 GiB from the seed. Set it small to test a
+    // full disk or to cap the host memory a runaway writer can take.
     std::uint64_t disk_bytes = 0;
 };
 
@@ -67,7 +67,8 @@ public:
     std::uint32_t address(const Machine& machine) const;  // 10.0.0.1 for the first, and so on
     void set_link(const Machine& from, const Machine& to, const LinkSettings& settings);
 
-    // A program, which is what a process is for real: one Runner and what its assemble creates.
+    // Starts a program, which stands for a process, by calling assemble on a new Runner. A failed
+    // assemble fails the run.
     template <class Config>
     void start(Machine& machine, std::string_view program,
                std::expected<void, Error> (*assemble)(Machine&, Runner&, const Config&),

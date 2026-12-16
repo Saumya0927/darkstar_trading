@@ -48,7 +48,7 @@ std::optional<platform::Endpoint> parse_endpoint(std::string_view text) {
     for (int part = 0; part < 4; ++part) {
         const auto dot = rest.find('.');
         const std::string_view digits = rest.substr(0, dot);
-        // inet_aton reads 010 as octal 8: refuse a leading zero rather than mean another address.
+        // inet_aton reads 010 as octal 8, so a leading zero is ambiguous and refused.
         if (digits.size() > 1 && digits.front() == '0') {
             return std::nullopt;
         }
@@ -64,7 +64,7 @@ std::optional<platform::Endpoint> parse_endpoint(std::string_view text) {
     return platform::Endpoint{.address = address, .port = static_cast<std::uint16_t>(*port)};
 }
 
-// An endpoint another program must reach so the system may not pick its port.
+// Another program has to reach this endpoint, so port 0 (any free port) is refused.
 std::optional<platform::Endpoint> parse_fixed_endpoint(std::string_view text) {
     const auto endpoint = parse_endpoint(text);
     if (!endpoint || endpoint->port == 0) {
@@ -117,7 +117,7 @@ std::string with_usage(std::string_view usage, const std::string& problems) {
     return message;
 }
 
-// "--name value" pairs, each name known and given once. Nothing for --help, with no problem.
+// "--name value" pairs, each name known and given once. --help gives nullopt and no problem.
 std::optional<std::vector<Option>> split_options(std::span<char* const> args,
                                                  std::span<const std::string_view> known,
                                                  std::string& problems) {

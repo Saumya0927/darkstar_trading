@@ -1,5 +1,4 @@
-// Any bytes: a ping or a record decodes exactly when the size is right, and encodes back to the
-// same bytes.
+// A ping or record decodes only at its exact size and encodes back to the same bytes.
 #include "darkstar/sample/Messages.h"
 
 #include <algorithm>

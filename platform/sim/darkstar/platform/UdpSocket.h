@@ -29,9 +29,9 @@ public:
     [[nodiscard]] std::expected<std::uint64_t, Error> dropped() const noexcept;
     [[nodiscard]] std::expected<std::size_t, Error> receive_batch(std::span<Datagram> slots) noexcept;
     [[nodiscard]] std::expected<bool, Error> send(Endpoint to, std::span<const std::byte> bytes) noexcept;
-    // Fixes the peer: the address-free send goes to it, and only its datagrams arrive from then on.
+    // From then on, send(bytes) goes to peer and only peer's datagrams arrive.
     [[nodiscard]] std::expected<void, Error> connect(Endpoint peer) noexcept;
-    // To the peer; skips the per-send route lookup.
+    // Sends to the connected peer, skipping the route lookup. Fails as invalid with no peer.
     [[nodiscard]] std::expected<bool, Error> send(std::span<const std::byte> bytes) noexcept;
 
 private:

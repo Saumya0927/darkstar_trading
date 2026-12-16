@@ -1,4 +1,4 @@
-// The harness against itself: the null control twice shows no difference, a 10 ns delay shows.
+// Harness self-test. Null against null must show no difference, and a 10 ns delay must show.
 #include "darkstar/testkit/Bench.h"
 #include "darkstar/testkit/Stopwatch.h"
 
@@ -24,8 +24,7 @@ void null_ops(std::span<double> samples) {
     }
 }
 
-// A chain of dependent multiplies: each link waits for the one before, so the chain's length
-// sets the delay. Calibrated once to 10 ns.
+// Each multiply depends on the last, so the number of links sets the delay.
 std::uint64_t chain(std::uint64_t x, std::uint32_t links) {
     for (std::uint32_t i = 0; i < links; ++i) {
         x = x * 0x9E3779B97F4A7C15ULL + 1;

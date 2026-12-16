@@ -1,6 +1,6 @@
-# Whole system tests: the ping pair as programs, in simulation and for real.
+# Whole system tests of the ping pair, simulated and real.
 if(DARKSTAR_PLATFORM STREQUAL "sim")
-  # The scenario program, beside the seed runner, which finds it there.
+  # Into bin/, since the seed runner looks for darkstar_sim beside itself.
   add_executable(darkstar_sim sim/sim_main.cpp sim/scenarios.cpp)
   target_link_libraries(darkstar_sim PRIVATE darkstar_sample darkstar_testkit_scenarios darkstar_warnings)
   set_target_properties(darkstar_sim PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")

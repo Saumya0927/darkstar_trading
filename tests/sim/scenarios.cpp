@@ -24,9 +24,8 @@ std::uint64_t file_hash(const std::vector<std::byte>& bytes) {
     return testkit::fnv1a64(std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
 }
 
-// Ping on m1 sends 1,000 pings to pong on m2 over the seed's network. A seed may run m1's counter as
-// slow as 1/1.378 of nominal, and ping counts its 10 ms beat in its own ticks, so the pings can take
-// 13.8 s of simulated time; the run lasts 15 s.
+// 1,000 pings at a 10 ms beat take 10 s, or 13.8 s on the slowest counter a seed draws, so the
+// run gets 15 s.
 testkit::ScenarioResult ping_pair(std::uint64_t seed, const std::string& log_path) {
     std::optional<testkit::FileSink> sink;
     if (!log_path.empty()) {

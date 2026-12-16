@@ -6,7 +6,7 @@ target_link_libraries(darkstar_platform_common PRIVATE darkstar_warnings)
 target_compile_definitions(darkstar_platform_common PUBLIC
   $<$<BOOL:${DARKSTAR_ASSERTIONS}>:DARKSTAR_ASSERTIONS>)
 
-# The seam this build compiles: real/ or sim/, always with common/.
+# Each build compiles one seam, real/ or sim/, on top of common/.
 if(DARKSTAR_PLATFORM STREQUAL "real")
   add_library(darkstar_platform STATIC
     real/src/Clock.cpp
@@ -36,15 +36,15 @@ if(DARKSTAR_PLATFORM STREQUAL "real")
   darkstar_tests(darkstar_platform_kernel_tests LABEL kernel
     SOURCES test/real/Clock_kernel_test.cpp
     LIBS darkstar_platform)
-  # Its own executable: the wrapped fdatasync and fsync let it fail a flush and count syncs.
+  # Wraps fdatasync and fsync to fail flushes and count syncs, so it needs its own executable.
   darkstar_tests(darkstar_platform_file_real_tests LABEL real
     SOURCES test/real/File_real_test.cpp
     LIBS darkstar_platform darkstar_testkit)
   target_link_options(darkstar_platform_file_real_tests PRIVATE
     -Wl,--wrap=fdatasync -Wl,--wrap=fsync)
 
-  # Replaces the global operator new, so it has a program of its own. ThreadSanitizer's runtime
-  # defines operator new itself, so that build leaves this test out; every other build runs it.
+  # Replaces the global operator new, so it needs its own executable.
+  # ThreadSanitizer's runtime defines operator new too, so the TSan build skips it.
   if(NOT CMAKE_CXX_FLAGS MATCHES "sanitize=thread")
     darkstar_tests(darkstar_platform_open_alloc_real_tests LABEL real
       SOURCES test/real/OpenFile_alloc_test.cpp
@@ -63,7 +63,7 @@ if(DARKSTAR_PLATFORM STREQUAL "real")
   add_dependencies(darkstar_platform_runner_real_tests darkstar_runner_helper)
 endif()
 
-# The seam's contract, one source built against each platform's seam.
+# The same contract tests run against whichever seam this build compiles.
 if(DARKSTAR_PLATFORM STREQUAL "real")
   set(contract_label real)
 else()
@@ -74,7 +74,7 @@ darkstar_tests(darkstar_platform_contract_tests LABEL ${contract_label}
           test/contract/Udp_contract.cpp
   LIBS darkstar_platform darkstar_testkit)
 if(DARKSTAR_PLATFORM STREQUAL "sim" AND CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-  # The contract over 100 seeds, in the optimized simulation build only, where it is quick.
+  # The contract over 100 seeds, only in the optimized sim build where it's fast.
   add_test(NAME contract_seeds
     COMMAND sh -c "for s in $(seq 1 100); do \"$0\" --seed=$s --gtest_brief=1 > /dev/null || { echo seed $s failed; exit 1; }; done"
             $<TARGET_FILE:darkstar_platform_contract_tests>)
@@ -82,7 +82,7 @@ if(DARKSTAR_PLATFORM STREQUAL "sim" AND CMAKE_BUILD_TYPE STREQUAL "RelWithDebInf
 endif()
 
 if(DARKSTAR_PLATFORM STREQUAL "real")
-  # The performance budget's benchmarks, run through scripts/bench.sh on the development machine.
+  # Seam benchmarks, run through scripts/bench.sh.
   add_executable(darkstar_platform_bench test/real/Seam_bench.cpp)
   target_link_libraries(darkstar_platform_bench PRIVATE darkstar_platform darkstar_testkit
     darkstar_warnings)

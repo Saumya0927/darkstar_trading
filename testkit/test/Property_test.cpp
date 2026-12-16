@@ -29,8 +29,6 @@ TEST(Property, ShrinkIsDeterministicForASeed) {
     EXPECT_EQ(first, second);
 }
 
-// Candidates are built one at a time, in the same order the shrinker has always tried them:
-// delete 8, 4, 2 and 1 choices at each place, then per choice set it to 0, halve it, subtract 1.
 TEST(Property, CandidatesComeOneAtATimeInOrder) {
     const std::vector<std::uint64_t> choices{5, 0, 1, 9, 2, 0, 3, 4, 7, 1};
     std::vector<std::vector<std::uint64_t>> expected;
@@ -56,6 +54,7 @@ TEST(Property, CandidatesComeOneAtATimeInOrder) {
         edit[i] = choices[i] - 1;
         expected.push_back(edit);
     }
+    // Blocks of 8, 4, 2 and 1 fit at 3, 7, 9 and 10 places, then 3 value edits per choice.
     ASSERT_EQ(shrink_candidate_count(choices.size()), 3U + 7U + 9U + 10U + 30U);
     std::vector<std::vector<std::uint64_t>> made;
     std::vector<std::uint64_t> buffer;
@@ -69,8 +68,7 @@ TEST(Property, CandidatesComeOneAtATimeInOrder) {
     EXPECT_EQ(shrink_candidate_count(1), 1U + 3U);
 }
 
-// A failing input of a few hundred choices shrinks in a few seconds at most, even in a sanitizer
-// build.
+// The 10 s bound leaves room for slow sanitizer builds.
 TEST(Property, LargeInputsShrinkQuickly) {
     const auto start = std::chrono::steady_clock::now();
     const auto failure = find_failure(3, 1000, bytes(300), [](const std::vector<std::byte>& v) {

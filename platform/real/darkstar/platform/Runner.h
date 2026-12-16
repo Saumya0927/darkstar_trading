@@ -18,11 +18,10 @@ class Machine;
 namespace detail {
 
 inline constexpr std::uint64_t nanoseconds_per_second = 1'000'000'000;
-// A wait longer than this is cut short and repeated: about 11.6 days.
+// 11.6 days. A longer wait is cut to this and repeated.
 inline constexpr std::uint64_t longest_wait_ns = 1'000'000ULL * nanoseconds_per_second;
 
-// Nanoseconds from now until the counter reaches wake, rounded up so a wait never ends early,
-// computed in 128 bits so a far wake never wraps, and capped at longest_wait_ns.
+// Nanoseconds until the counter reaches wake, rounded up so a wait never ends early.
 constexpr std::uint64_t wait_ns(Ticks wake, Ticks now, std::uint64_t ticks_per_second) noexcept {
     if (wake <= now) {
         return 0;
@@ -33,7 +32,7 @@ constexpr std::uint64_t wait_ns(Ticks wake, Ticks now, std::uint64_t ticks_per_s
     return ns > longest_wait_ns ? longest_wait_ns : static_cast<std::uint64_t>(ns);
 }
 
-// An off path thread's wait: until a time, data on a registered handle, or the stop event.
+// Sleeps an off path thread until its wake time, data on a wake handle, or a stop.
 class OffPathWait {
 public:
     OffPathWait(const Program& program, const Clock& clock, const std::vector<int>& wake_fds);
@@ -87,13 +86,13 @@ public:
 
     const void* address() const noexcept override { return &component; }
 
-    // Its own cache lines: two components on different cores never share one (false sharing made
-    // a hot pass 4.7 times slower when they did).
+    // Own cache line, so components on different cores don't false-share.
     alignas(std::hardware_destructive_interference_size) alignas(C) C component;
 };
 
 }  // namespace detail
 
+// Runs each component on its own thread pinned to its core, until the program stops.
 class Runner {
 public:
     explicit Runner(Machine& machine);
@@ -102,25 +101,27 @@ public:
     ~Runner();
 
     template <Component C, class... Args>
-    C& emplace(Placement placement, int core, Args&&... args) {  // before run only
+    C& emplace(Placement placement, int core, Args&&... args) {  // before run() only
         auto slot = std::make_unique<detail::SlotOf<C>>(placement, core, std::forward<Args>(args)...);
         C& component = slot->component;
         slots_.push_back(std::move(slot));
         return component;
     }
 
+    // Wakes the off path component when handle has data. Call before run().
     template <Component C>
-    void wake_on(C& component, WakeId handle) {  // before run
+    void wake_on(C& component, WakeId handle) {
         register_wake(&component, handle);
     }
 
     Program& program() noexcept { return program_; }
-    [[nodiscard]] int run();  // until stopped; returns the first stop's exit code
+    // Blocks until stopped. Returns the first stop's exit code, or 1 if setup fails.
+    [[nodiscard]] int run();
 
 private:
     void register_wake(const void* component, WakeId handle);
 
-    Program program_;  // first: it is cache line aligned, so this order pads least
+    Program program_;  // cache line aligned, so putting it first pads least
     Machine& machine_;
     std::vector<std::unique_ptr<detail::Slot>> slots_;
 };

@@ -12,12 +12,12 @@
 
 namespace darkstar::testkit {
 
-// Runs the world with the hung step watchdog armed: if the world makes no progress for 10 s of
-// real time, it prints "hung step: <machine/program/component>" and exits with code 3.
+// Runs the world under a watchdog. If no step completes for 10 s of wall time, it prints
+// "hung step: <machine/program/component>" and exits the process with code 3.
 platform::RunResult run_world(platform::World& world);
 
-// Keeps a run's most recent event records in a file: a 32 byte header, then a ring of 32 byte
-// records. The file is mapped, so every record handed over survives the process dying.
+// Keeps a run's latest event records in a file, a 32 byte header and a ring of 32 byte records.
+// The file is memory mapped, so records already written survive a crash.
 class FileSink final : public platform::EventSink {
 public:
     static constexpr std::uint64_t default_records = std::uint64_t{1} << 20;  // 32 MiB of records
@@ -34,16 +34,16 @@ private:
     int fd_ = -1;
     std::byte* map_ = nullptr;
     std::size_t map_size_ = 0;
-    std::uint64_t slots_;  // the records kept, and the margin the reader skips
+    std::uint64_t slots_;  // keep_records plus the margin the reader skips
     std::uint64_t* count_ = nullptr;  // records written, in the mapped header
-    std::uint64_t written_ = 0;  // every record handed over
+    std::uint64_t written_ = 0;  // records copied so far, published to *count_ in batches
     std::uint64_t next_slot_ = 0;
     std::uint64_t reserved_ = 0;  // slots the file has disk space for
     std::string path_;
-    bool failed_ = false;  // reported once; the log on disk is then incomplete
+    bool failed_ = false;  // set by the first error, which is reported once and stops all writing
 };
 
-// A FileSink's records, oldest first.
+// A FileSink's records, oldest first, or why the file can't be read.
 std::expected<std::vector<platform::EventRecord>, std::string> read_event_log(const std::string& path);
 
 }  // namespace darkstar::testkit
