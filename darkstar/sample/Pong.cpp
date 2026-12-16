@@ -10,7 +10,7 @@
 namespace darkstar::sample {
 namespace {
 
-constexpr int receive_failed = 3;
+constexpr int network_failed = 3;
 
 } // namespace
 
@@ -24,7 +24,7 @@ Pong::Pong(platform::Program& program, platform::UdpSocket socket)
 platform::StepResult Pong::step() {
     const auto received = socket_.receive_batch(slots_);
     if (!received) {
-        program_.stop(receive_failed);
+        program_.stop(network_failed);
         return {.kind = platform::StepResult::Kind::idle, .wake = 0};
     }
     for (std::size_t i = 0; i < *received; ++i) {
