@@ -3,6 +3,7 @@
 #include "darkstar_identity.h"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cinttypes>
 #include <cstdio>
@@ -22,7 +23,9 @@ bool parse_number(std::string_view text, std::uint64_t& out) {
 }
 
 // Allocates blocks totalling `bytes`, fills them, frees every other one and keeps the rest, so
-// later allocations land at shifted places on dirty memory.
+// later allocations land at shifted places on dirty memory. Then, for every small size, frees two
+// dirty blocks lowest address first, so the next two allocations of that size come back highest
+// first, the reverse of a fresh heap: a result that follows the order of two addresses changes.
 void shift_heap(std::uint64_t bytes) {
     static std::vector<std::unique_ptr<char[]>> kept;
     std::vector<std::unique_ptr<char[]>> blocks;
@@ -35,6 +38,16 @@ void shift_heap(std::uint64_t bytes) {
     }
     for (std::size_t i = 1; i < blocks.size(); i += 2) {
         kept.push_back(std::move(blocks[i]));
+    }
+    for (std::size_t size = 16; size <= 1024; size += 16) {
+        std::array<std::unique_ptr<char[]>, 3> three;
+        for (auto& block : three) {
+            block = std::make_unique<char[]>(size);
+            std::memset(block.get(), 0xA5, size);
+        }
+        kept.push_back(std::move(three[1]));
+        three[0].reset();
+        three[2].reset();
     }
 }
 

@@ -129,3 +129,7 @@ The confirming replay's log, before and after it became a mapped ring of the mos
 | A file on tmpfs | 0.675 | 0.596 |
 
 Writing the log cost 40 ns an event before and 8 ns after on ext4. The file is now 32 MiB, where the earlier one, which kept every record, would have been about 214 MB, and a run that dies now leaves every record but its last batch: the earlier file lost everything still in the 65,536 record ring in memory, all 500 records of the test that aborts.
+
+## 2026-12-16: the ping pair scenario
+
+`darkstar_seeds --scenario ping_pair --seeds 20000 --jobs 4` on `relassert-sim`, three batches with different first seeds, load average about 3 at the start: 15.98, 16.16 and 16.04 s of wall time, and 65.0, 65.8 and 65.2 s of CPU (user and system, process starts included). Every one of the 60,000 seeds passed, as did 20,200 more run before them. Each run simulates 15 s, about 10 s of pinging and then the pong alone, so a run costs about 3.3 ms of CPU: about 4,500 simulated seconds per CPU second, and about 18,700 simulated seconds per wall second on 4 jobs. CI runs 100,000 seeds on 4 jobs, about 80 s here, and well inside its 10 minute budget on a runner 1.5 to 2.6 times slower than this machine (measured from CI run 49396736193).

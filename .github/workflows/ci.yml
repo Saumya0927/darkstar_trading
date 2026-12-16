@@ -88,6 +88,9 @@ jobs:
           cmake --build --preset ${{ matrix.preset }}
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
+      - name: Seed batch
+        if: matrix.preset == 'relassert-sim'
+        run: build/relassert-sim/bin/darkstar_seeds --scenario ping_pair --seeds 100000 --first 1 --jobs 4 --out seeds
       - name: Show the kernel's network counters
         if: failure()
         run: |

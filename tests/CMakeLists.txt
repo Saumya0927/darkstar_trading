@@ -1,0 +1,22 @@
+# Whole system tests: the ping pair as programs, in simulation and for real.
+if(DARKSTAR_PLATFORM STREQUAL "sim")
+  # The scenario program, beside the seed runner, which finds it there.
+  add_executable(darkstar_sim sim/sim_main.cpp sim/scenarios.cpp)
+  target_link_libraries(darkstar_sim PRIVATE darkstar_sample darkstar_testkit_scenarios darkstar_warnings)
+  set_target_properties(darkstar_sim PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+  darkstar_tests(darkstar_tests_sim LABEL sim
+    SOURCES sim/StepContract_sim_test.cpp
+    LIBS darkstar_sample darkstar_testkit)
+
+  add_test(NAME determinism
+    COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/sim/determinism_test.py" --sim $<TARGET_FILE:darkstar_sim>)
+  set_tests_properties(determinism PROPERTIES LABELS sim TIMEOUT 600)
+else()
+  darkstar_tests(darkstar_tests_real LABEL real
+    SOURCES real/PingPair_real_test.cpp
+    LIBS darkstar_sample darkstar_testkit)
+  target_compile_definitions(darkstar_tests_real PRIVATE
+    DARKSTAR_PING="$<TARGET_FILE:ping>" DARKSTAR_PONG="$<TARGET_FILE:pong>")
+  add_dependencies(darkstar_tests_real ping pong)
+endif()
