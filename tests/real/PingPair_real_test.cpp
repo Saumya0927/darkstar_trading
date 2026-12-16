@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <fcntl.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/wait.h>
@@ -14,6 +15,8 @@
 #include <chrono>
 #include <cstdint>
 #include <ctime>
+#include <fstream>
+#include <iterator>
 #include <span>
 #include <string>
 #include <vector>
@@ -37,16 +40,27 @@ void pause_1ms() {
 // reaps whatever is still running: no program outlives its test or holds ctest's output open.
 class Child {
 public:
-    Child(const std::string& program, std::vector<std::string> args) {
+    // Standard output and error go to the files named, or stay the test's own when the names are empty.
+    Child(const std::string& program, std::vector<std::string> args, const std::string& out = {},
+          const std::string& err = {}) {
         std::vector<char*> argv;
         argv.push_back(const_cast<char*>(program.c_str()));  // NOLINT(cppcoreguidelines-pro-type-const-cast)
         for (auto& arg : args) {
             argv.push_back(arg.data());
         }
         argv.push_back(nullptr);
-        if (posix_spawn(&pid_, program.c_str(), nullptr, nullptr, argv.data(), environ) != 0) {
+        posix_spawn_file_actions_t actions;
+        posix_spawn_file_actions_init(&actions);
+        if (!out.empty()) {
+            posix_spawn_file_actions_addopen(&actions, 1, out.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        }
+        if (!err.empty()) {
+            posix_spawn_file_actions_addopen(&actions, 2, err.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        }
+        if (posix_spawn(&pid_, program.c_str(), &actions, nullptr, argv.data(), environ) != 0) {
             pid_ = -1;
         }
+        posix_spawn_file_actions_destroy(&actions);
     }
     Child(const Child&) = delete;
     Child& operator=(const Child&) = delete;
@@ -107,6 +121,11 @@ bool wait_until_answering(platform::Machine& machine, std::uint16_t port) {
 
 std::string endpoint(std::uint16_t port) { return "127.0.0.1:" + std::to_string(port); }
 
+std::string read_all(const std::string& path) {
+    std::ifstream in(path);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
 TEST(PingPair, ThousandPingsOnLoopback) {
     platform::Machine machine{platform::CorePlan{.off_path = {testkit::first_allowed_core()}}};
     const std::string core = std::to_string(testkit::first_allowed_core());
@@ -148,6 +167,26 @@ TEST(PingPair, NoPongNoRecords) {
     const auto file = machine.open_file(path, false);
     ASSERT_TRUE(file);
     EXPECT_EQ(file->appended(), 0U);
+}
+
+// --help anywhere asks for the usage line: printed to standard output, and not an error. A command
+// line that is wrong is one: its problems go to standard error with exit code 2.
+TEST(PingPair, HelpIsNotAnError) {
+    const std::string out = testkit::scratch_path("help.out");
+    const std::string err = testkit::scratch_path("help.err");
+    Child ping_help(DARKSTAR_PING, {"--count", "5", "--help"}, out, err);
+    EXPECT_EQ(ping_help.exit_code(seconds(10)), 0);
+    EXPECT_EQ(read_all(out), "usage: ping --local a.b.c.d:port --pong a.b.c.d:port --count n --out path --core c\n");
+    EXPECT_EQ(read_all(err), "");
+
+    Child pong_help(DARKSTAR_PONG, {"--help"}, out, err);
+    EXPECT_EQ(pong_help.exit_code(seconds(10)), 0);
+    EXPECT_EQ(read_all(out), "usage: pong --local a.b.c.d:port --core c\n");
+
+    Child wrong(DARKSTAR_PING, {"--speed", "fast"}, out, err);
+    EXPECT_EQ(wrong.exit_code(seconds(10)), 2);
+    EXPECT_EQ(read_all(out), "");
+    EXPECT_NE(read_all(err).find("unknown option --speed"), std::string::npos) << read_all(err);
 }
 
 }  // namespace

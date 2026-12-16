@@ -3,14 +3,12 @@
 #include "darkstar/platform/Machine.h"
 #include "darkstar/platform/Program.h"
 #include "darkstar/platform/Runner.h"
+#include "darkstar/sample/ExitCodes.h"
 
 #include <utility>
 
 namespace darkstar::sample {
 namespace {
-
-constexpr int network_failed = 3;
-constexpr int file_failed = 4;
 
 constexpr platform::StepResult worked{.kind = platform::StepResult::Kind::worked, .wake = 0};
 constexpr platform::StepResult idle{.kind = platform::StepResult::Kind::idle, .wake = 0};
@@ -33,22 +31,22 @@ Ping::Ping(platform::Clock& clock, platform::Program& program, platform::UdpSock
 // An answer counts once, and only while its ping's slot still holds it: the slot is reused 256
 // pings later by a ping sent at a later counter, so an older answer no longer matches.
 bool Ping::take(const PingMessage& answer) {
-    if (answer.sequence >= sent_)
+    if (answer.sequence >= sent_) {
         return false;
-
+    }
     Sent& sent = sends_[answer.sequence % window];
-    if (!sent.awaiting || sent.at != answer.sent)
+    if (!sent.awaiting || sent.at != answer.sent) {
         return false;
-
+    }
     sent.awaiting = false;
     return true;
 }
 
 bool Ping::record(const PingMessage& answer, platform::Ticks arrived) {
     const Record entry{.sequence = answer.sequence, .sent = answer.sent, .arrived = arrived};
-    if (!file_.append(encode_record(entry)))
+    if (!file_.append(encode_record(entry))) {
         return false;
-
+    }
     if (++unflushed_ == flush_every) {
         file_.start_flush();
         unflushed_ = 0;

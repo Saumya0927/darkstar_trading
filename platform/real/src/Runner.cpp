@@ -234,6 +234,11 @@ void report_usage(const std::string& message) noexcept {
     std::fprintf(stderr, "usage: %s\n", message.c_str());
 }
 
+void report_help(const std::string& message) noexcept {
+    std::printf("usage: %s\n", message.c_str());
+    std::fflush(stdout);
+}
+
 void report_failure(const Error& error) noexcept {
     const std::string_view operation = operation_name(error.operation);
     const char* text = error.system == 0 ? nullptr : strerrordesc_np(error.system);

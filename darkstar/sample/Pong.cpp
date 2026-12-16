@@ -3,16 +3,12 @@
 #include "darkstar/platform/Machine.h"
 #include "darkstar/platform/Program.h"
 #include "darkstar/platform/Runner.h"
+#include "darkstar/sample/ExitCodes.h"
 
 #include <limits>
 #include <utility>
 
 namespace darkstar::sample {
-namespace {
-
-constexpr int network_failed = 3;
-
-} // namespace
 
 Pong::Pong(platform::Program& program, platform::UdpSocket socket)
     : program_(program), socket_(std::move(socket)) {

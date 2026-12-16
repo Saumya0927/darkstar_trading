@@ -1,8 +1,12 @@
 #include "darkstar/sample/Pong.h"
 
 #include "darkstar/platform/Machine.h"
+#include "darkstar/platform/Program.h"
 #include "darkstar/platform/Runner.h"
+#include "darkstar/sample/ExitCodes.h"
+#include "darkstar/sample/SystemCallFaults.h"
 #include "darkstar/testkit/Cores.h"
+#include "darkstar/testkit/RunProgram.h"
 
 #include <gtest/gtest.h>
 
@@ -114,6 +118,33 @@ TEST(Pong, AFullBatchAsksForAnotherStep) {
     EXPECT_EQ(pong.step().kind, platform::StepResult::Kind::worked);
     EXPECT_EQ(pong.step().kind, platform::StepResult::Kind::wake_at);
     EXPECT_EQ(drain(*a), expected);
+}
+
+TEST(Pong, FailedReceiveStopsPong) {
+    faults::recvmmsg_failures = 1;
+    const PongConfig config{.local = any_loopback_port, .core = testkit::first_allowed_core()};
+    EXPECT_EQ(testkit::run_program(assemble_pong, config), network_failed);
+    faults::recvmmsg_failures = 0;
+}
+
+// A failed answer belongs to its sender alone: pong drops it and answers the next ping.
+TEST(Pong, FailedSendLeavesPongAnswering) {
+    Rig rig;
+    auto pong_socket = rig.machine.udp(any_loopback_port);
+    auto a = rig.machine.udp(any_loopback_port);
+    ASSERT_TRUE(pong_socket && a);
+    const platform::Endpoint pong_at = pong_socket->local();
+    Pong pong(rig.runner.program(), std::move(*pong_socket));
+
+    const auto a0 = encode_ping(PingMessage{.sequence = 0, .sent = 1000});
+    const auto a1 = encode_ping(PingMessage{.sequence = 1, .sent = 1001});
+    ASSERT_TRUE(a->send(pong_at, a0));
+    ASSERT_TRUE(a->send(pong_at, a1));
+    faults::sendto_failures = 1;
+    (void)pong.step();
+    faults::sendto_failures = 0;
+    EXPECT_EQ(drain(*a), (std::vector<Answer>{from(pong_at, a1)}));
+    EXPECT_FALSE(platform::stopped_for_main(rig.runner.program()));
 }
 
 } // namespace

@@ -33,9 +33,13 @@ Reading bracketed() noexcept {
     return best;
 }
 
+constexpr std::int64_t calibration_ns = 20'000'000;
+
 std::uint64_t measure() noexcept {
     const Reading start = bracketed();
-    while (monotonic_ns() - start.ns < 200'000'000LL) {
+    for (std::int64_t left = calibration_ns; left > 0; left = calibration_ns - (monotonic_ns() - start.ns)) {
+        const timespec pause{.tv_sec = 0, .tv_nsec = left};
+        nanosleep(&pause, nullptr);
     }
     const Reading end = bracketed();
     return static_cast<std::uint64_t>(static_cast<unsigned __int128>(end.ticks - start.ticks) *

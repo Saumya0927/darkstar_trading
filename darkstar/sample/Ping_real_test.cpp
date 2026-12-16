@@ -2,34 +2,19 @@
 
 #include "darkstar/platform/Machine.h"
 #include "darkstar/platform/Runner.h"
+#include "darkstar/sample/ExitCodes.h"
 #include "darkstar/sample/Pong.h"
+#include "darkstar/sample/SystemCallFaults.h"
 #include "darkstar/testkit/Cores.h"
 #include "darkstar/testkit/RunProgram.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
-#include <atomic>
-#include <cerrno>
 #include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
-
-// The linker's --wrap names these; they cannot be renamed.
-extern "C" int __real_fdatasync(int fd);  // NOLINT(bugprone-reserved-identifier)
-
-namespace {
-std::atomic<int> fail_next_fdatasync{0};
-}  // namespace
-
-extern "C" int __wrap_fdatasync(int fd) {  // NOLINT(bugprone-reserved-identifier)
-    if (fail_next_fdatasync.exchange(0) != 0) {
-        errno = EIO;
-        return -1;
-    }
-    return __real_fdatasync(fd);
-}
 
 namespace darkstar::sample {
 namespace {
@@ -124,13 +109,32 @@ std::expected<void, platform::Error> assemble_pair(platform::Machine& machine, p
 // after all 300 and the final flush.
 TEST(Ping, FailedFlushStopsPingAtOnce) {
     const PairConfig config{.count = 300, .path = testkit::scratch_path("failed_flush.bin")};
-    fail_next_fdatasync = 1;
-    EXPECT_EQ(testkit::run_program(assemble_pair, config), 4);
+    faults::fdatasync_failures = 1;
+    EXPECT_EQ(testkit::run_program(assemble_pair, config), file_failed);
+    faults::fdatasync_failures = 0;
     platform::Machine machine{platform::CorePlan{.off_path = {testkit::first_allowed_core()}}};
     const auto file = machine.open_file(config.path, false);
     ASSERT_TRUE(file);
     EXPECT_GE(file->appended(), 100 * record_bytes);
     EXPECT_LE(file->appended(), 110 * record_bytes);
+}
+
+// The pong this ping sends to need not exist: each test fails ping's first send or receive.
+PingConfig lone_ping(const std::string& path) {
+    return PingConfig{.local = any_loopback_port, .pong = {.address = 0x7F000001, .port = 9},
+                      .count = 5, .path = testkit::scratch_path(path), .core = testkit::first_allowed_core()};
+}
+
+TEST(Ping, FailedReceiveStopsPing) {
+    faults::recvmmsg_failures = 1;
+    EXPECT_EQ(testkit::run_program(assemble_ping, lone_ping("failed_receive.bin")), network_failed);
+    faults::recvmmsg_failures = 0;
+}
+
+TEST(Ping, FailedSendStopsPing) {
+    faults::send_failures = 1;
+    EXPECT_EQ(testkit::run_program(assemble_ping, lone_ping("failed_send.bin")), network_failed);
+    faults::send_failures = 0;
 }
 
 } // namespace
