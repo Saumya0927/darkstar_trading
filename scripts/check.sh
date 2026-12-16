@@ -30,7 +30,7 @@ for tests in debug-dev debug-sim tsan-dev relassert-sim release fuzz; do
 done
 
 step "seed batch: 100,000 seeds of ping_pair, as CI runs them"
-build/relassert-sim/bin/darkstar_seeds --scenario ping_pair --seeds 100000 --first 1 --jobs 8 \
+build/relassert-sim/bin/darkstar_seeds --scenario ping_pair --seeds 100000 --jobs 8 \
     --out build/relassert-sim/seeds
 
 step "benchmark harness self-test"

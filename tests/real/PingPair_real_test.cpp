@@ -11,6 +11,7 @@
 #include <sys/wait.h>
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <ctime>
 #include <span>
@@ -22,29 +23,60 @@ extern char** environ;  // NOLINT(readability-redundant-declaration): posix_spaw
 namespace darkstar::tests {
 namespace {
 
+using std::chrono::milliseconds;
+using std::chrono::seconds;
+
 constexpr std::uint32_t loopback = 0x7F000001;
 
-pid_t start(const std::string& program, std::vector<std::string> args) {
-    std::vector<char*> argv;
-    argv.push_back(const_cast<char*>(program.c_str()));  // NOLINT(cppcoreguidelines-pro-type-const-cast)
-    for (auto& arg : args) {
-        argv.push_back(arg.data());
-    }
-    argv.push_back(nullptr);
-    pid_t pid = -1;
-    if (posix_spawn(&pid, program.c_str(), nullptr, nullptr, argv.data(), environ) != 0) {
-        return -1;
-    }
-    return pid;
+void pause_1ms() {
+    timespec pause{.tv_sec = 0, .tv_nsec = 1'000'000};
+    nanosleep(&pause, nullptr);
 }
 
-int exit_code(pid_t pid) {
-    int status = 0;
-    if (waitpid(pid, &status, 0) != pid) {
-        return -1;
+// A started program. A failed assertion returns from the test early, so the destructor kills and
+// reaps whatever is still running: no program outlives its test or holds ctest's output open.
+class Child {
+public:
+    Child(const std::string& program, std::vector<std::string> args) {
+        std::vector<char*> argv;
+        argv.push_back(const_cast<char*>(program.c_str()));  // NOLINT(cppcoreguidelines-pro-type-const-cast)
+        for (auto& arg : args) {
+            argv.push_back(arg.data());
+        }
+        argv.push_back(nullptr);
+        if (posix_spawn(&pid_, program.c_str(), nullptr, nullptr, argv.data(), environ) != 0) {
+            pid_ = -1;
+        }
     }
-    return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
-}
+    Child(const Child&) = delete;
+    Child& operator=(const Child&) = delete;
+    ~Child() {
+        if (pid_ > 0) {
+            kill(pid_, SIGKILL);
+            waitpid(pid_, nullptr, 0);
+        }
+    }
+
+    [[nodiscard]] bool started() const { return pid_ > 0; }
+    void signal(int number) const { kill(pid_, number); }
+
+    // The exit code, or -1 if the program is still running after `limit`, a bound on a hang only.
+    int exit_code(milliseconds limit) {
+        const auto give_up = std::chrono::steady_clock::now() + limit;
+        int status = 0;
+        while (waitpid(pid_, &status, WNOHANG) != pid_) {
+            if (std::chrono::steady_clock::now() > give_up) {
+                return -1;
+            }
+            pause_1ms();
+        }
+        pid_ = -1;
+        return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+    }
+
+private:
+    pid_t pid_ = -1;
+};
 
 // A port that was free a moment ago: bound to port 0, read, and released.
 std::uint16_t free_port(platform::Machine& machine) {
@@ -64,8 +96,7 @@ bool wait_until_answering(platform::Machine& machine, std::uint16_t port) {
     std::array<platform::Datagram, 1> slots{};
     for (int attempt = 0; attempt < 5'000; ++attempt) {
         (void)probe->send(platform::Endpoint{.address = loopback, .port = port}, ping);
-        timespec pause{.tv_sec = 0, .tv_nsec = 1'000'000};
-        nanosleep(&pause, nullptr);
+        pause_1ms();
         slots[0].buffer = storage;
         if (const auto received = probe->receive_batch(slots); received && *received == 1) {
             return true;
@@ -81,17 +112,17 @@ TEST(PingPair, ThousandPingsOnLoopback) {
     const std::string core = std::to_string(testkit::first_allowed_core());
     const std::uint16_t port = free_port(machine);
     ASSERT_NE(port, 0);
-    const pid_t pong = start(DARKSTAR_PONG, {"--local", endpoint(port), "--core", core});
-    ASSERT_GT(pong, 0);
+    Child pong(DARKSTAR_PONG, {"--local", endpoint(port), "--core", core});
+    ASSERT_TRUE(pong.started());
     ASSERT_TRUE(wait_until_answering(machine, port));
 
     const std::string path = testkit::scratch_path("pings.bin");
-    const pid_t ping = start(DARKSTAR_PING, {"--local", endpoint(0), "--pong", endpoint(port), "--count", "1000",
-                                             "--out", path, "--core", core});
-    ASSERT_GT(ping, 0);
-    EXPECT_EQ(exit_code(ping), 0);
-    kill(pong, SIGTERM);
-    EXPECT_EQ(exit_code(pong), 0);
+    Child ping(DARKSTAR_PING, {"--local", endpoint(0), "--pong", endpoint(port), "--count", "1000", "--out", path,
+                               "--core", core});
+    ASSERT_TRUE(ping.started());
+    EXPECT_EQ(ping.exit_code(seconds(60)), 0);
+    pong.signal(SIGTERM);
+    EXPECT_EQ(pong.exit_code(seconds(10)), 0);
 
     const auto file = machine.open_file(path, false);
     ASSERT_TRUE(file);
@@ -110,10 +141,10 @@ TEST(PingPair, NoPongNoRecords) {
     const std::uint16_t port = free_port(machine);
     ASSERT_NE(port, 0);
     const std::string path = testkit::scratch_path("no_pong.bin");
-    const pid_t ping = start(DARKSTAR_PING, {"--local", endpoint(0), "--pong", endpoint(port), "--count", "50",
-                                             "--out", path, "--core", std::to_string(testkit::first_allowed_core())});
-    ASSERT_GT(ping, 0);
-    EXPECT_EQ(exit_code(ping), 0);
+    Child ping(DARKSTAR_PING, {"--local", endpoint(0), "--pong", endpoint(port), "--count", "50", "--out", path,
+                               "--core", std::to_string(testkit::first_allowed_core())});
+    ASSERT_TRUE(ping.started());
+    EXPECT_EQ(ping.exit_code(seconds(30)), 0);
     const auto file = machine.open_file(path, false);
     ASSERT_TRUE(file);
     EXPECT_EQ(file->appended(), 0U);

@@ -64,8 +64,10 @@ std::vector<PingMessage> pings_waiting(platform::UdpSocket& socket) {
     return pings;
 }
 
-// A step 3.5 beats late sends one ping and asks to wake at the next beat of the schedule, not at
-// the beats it missed, which would send a burst.
+// A step 3.5 or more beats late sends one ping and asks to wake at the first beat of the schedule
+// after it sent, not at the beats it missed, which would send a burst. The send happens somewhere
+// between the clock readings either side of the step, so the test checks order, not an exact time:
+// a test thread paused at the wrong moment only moves the send later.
 TEST(Ping, SkipsTheBeatsItMissed) {
     Rig rig;
     auto socket = rig.machine.udp(any_loopback_port);
@@ -82,9 +84,13 @@ TEST(Ping, SkipsTheBeatsItMissed) {
     ASSERT_EQ(first.kind, platform::StepResult::Kind::wake_at);
     while (clock.now() < first.wake + 2 * beat + beat / 2) {
     }
+    const platform::Ticks before = clock.now();
     const platform::StepResult late = ping.step();
+    const platform::Ticks after = clock.now();
     EXPECT_EQ(late.kind, platform::StepResult::Kind::wake_at);
-    EXPECT_EQ(late.wake, first.wake + 3 * beat);
+    EXPECT_EQ((late.wake - first.wake) % beat, 0U) << "the wake is on the schedule's beats";
+    EXPECT_GT(late.wake, before) << "no missed beat is sent";
+    EXPECT_LE(late.wake, after + beat) << "the first beat after the send";
 
     const auto sent = pings_waiting(*peer);
     ASSERT_EQ(sent.size(), 2U);
