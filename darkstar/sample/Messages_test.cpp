@@ -14,7 +14,7 @@ constexpr std::uint64_t other_high = 0x8182838485868788;
 constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
 
 TEST(Messages, PingIsLittleEndian) {
-    const auto bytes = encode_ping(Ping{.sequence = low, .sent = high});
+    const auto bytes = encode_ping(PingMessage{.sequence = low, .sent = high});
     const std::array<std::byte, ping_bytes> expected{
         std::byte{0x08}, std::byte{0x07}, std::byte{0x06}, std::byte{0x05},
         std::byte{0x04}, std::byte{0x03}, std::byte{0x02}, std::byte{0x01},
@@ -24,8 +24,9 @@ TEST(Messages, PingIsLittleEndian) {
 }
 
 TEST(Messages, PingRoundTrips) {
-    for (const Ping original : {Ping{.sequence = low, .sent = high}, Ping{.sequence = 0, .sent = max},
-                                Ping{.sequence = max, .sent = 0}}) {
+    for (const PingMessage original : {PingMessage{.sequence = low, .sent = high},
+                                       PingMessage{.sequence = 0, .sent = max},
+                                       PingMessage{.sequence = max, .sent = 0}}) {
         EXPECT_EQ(decode_ping(encode_ping(original)), original);
     }
 }

@@ -20,7 +20,7 @@ std::uint64_t get_u64(std::span<const std::byte, 8> in) {
 
 } // namespace
 
-std::array<std::byte, ping_bytes> encode_ping(const Ping& ping) {
+std::array<std::byte, ping_bytes> encode_ping(const PingMessage& ping) {
     std::array<std::byte, ping_bytes> bytes{};
     const std::span out{bytes};
     put_u64(out.subspan<0, 8>(), ping.sequence);
@@ -28,12 +28,12 @@ std::array<std::byte, ping_bytes> encode_ping(const Ping& ping) {
     return bytes;
 }
 
-std::optional<Ping> decode_ping(std::span<const std::byte> bytes) {
+std::optional<PingMessage> decode_ping(std::span<const std::byte> bytes) {
     if (bytes.size() != ping_bytes) {
         return std::nullopt;
     }
     const auto in = bytes.first<ping_bytes>();
-    return Ping{.sequence = get_u64(in.subspan<0, 8>()), .sent = get_u64(in.subspan<8, 8>())};
+    return PingMessage{.sequence = get_u64(in.subspan<0, 8>()), .sent = get_u64(in.subspan<8, 8>())};
 }
 
 std::array<std::byte, record_bytes> encode_record(const Record& record) {

@@ -33,7 +33,9 @@ struct Prober {
     bool waiting = false;
     platform::Ticks sent_at = 0;
 
-    [[nodiscard]] Ping next() const { return Ping{.sequence = answered, .sent = 1000 + answered}; }
+    [[nodiscard]] PingMessage next() const {
+        return PingMessage{.sequence = answered, .sent = 1000 + answered};
+    }
 
     platform::StepResult step() {
         if (!waiting) {

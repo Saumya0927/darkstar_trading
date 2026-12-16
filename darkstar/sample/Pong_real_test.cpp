@@ -78,10 +78,10 @@ TEST(Pong, AnswersOnlyPingsEachToItsSender) {
     const platform::Endpoint pong_at = pong_socket->local();
     Pong pong(rig.runner.program(), std::move(*pong_socket));
 
-    const auto a0 = encode_ping(Ping{.sequence = 0, .sent = 0xF0F1F2F3F4F5F6F7});
-    const auto b0 = encode_ping(Ping{.sequence = 0, .sent = 0x8081828384858687});
-    const auto a1 = encode_ping(Ping{.sequence = 1, .sent = 0xE0E1E2E3E4E5E6E7});
-    const auto b1 = encode_ping(Ping{.sequence = 1, .sent = 0x9091929394959697});
+    const auto a0 = encode_ping(PingMessage{.sequence = 0, .sent = 0xF0F1F2F3F4F5F6F7});
+    const auto b0 = encode_ping(PingMessage{.sequence = 0, .sent = 0x8081828384858687});
+    const auto a1 = encode_ping(PingMessage{.sequence = 1, .sent = 0xE0E1E2E3E4E5E6E7});
+    const auto b1 = encode_ping(PingMessage{.sequence = 1, .sent = 0x9091929394959697});
     ASSERT_TRUE(a->send(pong_at, a0));
     ASSERT_TRUE(b->send(pong_at, filler(0)));
     ASSERT_TRUE(a->send(pong_at, filler(17)));
@@ -107,7 +107,7 @@ TEST(Pong, AFullBatchAsksForAnotherStep) {
 
     std::vector<Answer> expected;
     for (std::uint64_t i = 0; i < 40; ++i) {
-        const auto ping = encode_ping(Ping{.sequence = i, .sent = 1000 + i});
+        const auto ping = encode_ping(PingMessage{.sequence = i, .sent = 1000 + i});
         ASSERT_TRUE(a->send(pong_at, ping));
         expected.push_back(from(pong_at, ping));
     }
