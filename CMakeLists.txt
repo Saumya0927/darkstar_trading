@@ -4,7 +4,6 @@ project(darkstar_trading LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-# The code uses headers, not modules; scanning only slows the build.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -26,3 +25,9 @@ include(cmake/identity.cmake)
 add_subdirectory(platform)
 add_subdirectory(testkit)
 add_subdirectory(darkstar/sample)
+
+# Programs run only for real: in simulation, a program is an assemble the World starts.
+if(DARKSTAR_PLATFORM STREQUAL "real")
+  add_subdirectory(apps/ping)
+  add_subdirectory(apps/pong)
+endif()
