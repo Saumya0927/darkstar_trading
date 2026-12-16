@@ -21,7 +21,7 @@ public:
 
     [[nodiscard]] WakeId wake_id() const noexcept;
     [[nodiscard]] Endpoint local() const noexcept;           // bound address, port 0 resolved
-    [[nodiscard]] std::uint64_t truncated() const noexcept;  // dropped as too big for their slot
+    [[nodiscard]] std::uint64_t dropped_too_big() const noexcept;  // bigger than their slot
     // Datagrams the kernel dropped before they were read, usually from a full receive buffer.
     // Costs a system call, so use it for monitoring, not every step.
     [[nodiscard]] std::expected<std::uint64_t, Error> dropped() const noexcept;
@@ -42,7 +42,7 @@ private:
 
     int fd_ = -1;
     Endpoint local_{};
-    std::uint64_t truncated_ = 0;
+    std::uint64_t too_big_ = 0;
     // Behind a pointer since the headers point into it and the socket can move.
     std::unique_ptr<Batch> batch_;
 };

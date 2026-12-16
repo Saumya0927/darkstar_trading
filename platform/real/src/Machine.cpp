@@ -92,14 +92,14 @@ std::expected<File, Error> Machine::open_file(std::string_view path, bool trunca
             return fail(rc);
         }
     }
-    if (truncate && !created && ftruncate(fd, 0) != 0) {
-        return fail(errno);
-    }
     struct stat st {};
     if (fstat(fd, &st) != 0) {
         return fail(errno);
     }
-    return File(std::move(shared), static_cast<std::uint64_t>(st.st_size));
+    if (truncate && !created && ftruncate(fd, 0) != 0) {
+        return fail(errno);
+    }
+    return File(std::move(shared), truncate ? 0 : static_cast<std::uint64_t>(st.st_size));
 }
 
 std::expected<std::uint64_t, Error> Machine::free_disk_bytes(std::string_view path) const {

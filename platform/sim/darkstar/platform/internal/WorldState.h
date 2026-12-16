@@ -88,7 +88,7 @@ struct SocketState {
     Endpoint local;
     std::deque<Queued> queue;
     std::uint64_t charged = 0;  // bytes of the receive buffer in use
-    std::uint64_t truncated = 0;
+    std::uint64_t too_big = 0;
     std::uint64_t dropped = 0;  // for a full receive buffer
     std::vector<std::uint32_t> waiters{};  // components that wake on it
     std::optional<Endpoint> peer{};  // once connected, the only source it accepts
@@ -279,8 +279,9 @@ private:
     bool index_dirty_ = true;
     std::uint32_t leaves_ = 0;              // a power of two, at least the core count
     std::vector<std::int64_t> start_;       // per component: next start time, never if stopped
-    std::vector<std::uint64_t> tie_;        // per component: its tie draw, valid for tie_steps_
-    std::vector<std::uint64_t> tie_steps_;  // tie_'s step count plus one, 0 if never drawn
+    static constexpr std::uint64_t not_drawn = ~std::uint64_t{0};
+    std::vector<std::uint64_t> tie_draw_;       // per component: breaks ties between equal starts
+    std::vector<std::uint64_t> tie_draw_step_;  // the step count tie_draw_ was drawn for
     std::vector<std::uint32_t> core_best_;  // per core: its member that runs first
     std::vector<std::uint32_t> tree_;       // tree_[1] is the core whose best runs next
     std::uint32_t freeze_leaves_ = 0;

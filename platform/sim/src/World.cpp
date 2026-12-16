@@ -288,11 +288,11 @@ bool WorldState::all_stopped() const { return stopped_programs_ == programs.size
 // so other components' steps never shift it.
 std::uint64_t WorldState::tie_of(std::uint32_t id) {
     const std::uint64_t count = components.data()[id].steps;
-    if (tie_steps_.data()[id] != count + 1) [[unlikely]] {
-        tie_.data()[id] = draw(config.seed, Stream::scheduler, (1ULL << 32) | id, count);
-        tie_steps_.data()[id] = count + 1;
+    if (tie_draw_step_.data()[id] != count) [[unlikely]] {
+        tie_draw_.data()[id] = draw(config.seed, Stream::scheduler, (1ULL << 32) | id, count);
+        tie_draw_step_.data()[id] = count;
     }
-    return tie_.data()[id];
+    return tie_draw_.data()[id];
 }
 
 bool WorldState::runs_before(std::uint32_t a, std::uint32_t b) {
@@ -317,8 +317,8 @@ void WorldState::rebuild_index() {
     const auto n = static_cast<std::uint32_t>(components.size());
     const auto k = static_cast<std::uint32_t>(cores.size());
     start_.assign(n, never);
-    tie_.resize(n);
-    tie_steps_.resize(n, 0);
+    tie_draw_.resize(n);
+    tie_draw_step_.resize(n, not_drawn);
     core_best_.assign(k, none);
     leaves_ = 1;
     while (leaves_ < k) {

@@ -33,7 +33,7 @@ public:
 private:
     // The most the real receive_batch returns in one call
     static constexpr std::size_t batch = 32;
-    static constexpr std::uint64_t window = 256;  // the most recent pings an answer is still accepted for
+    static constexpr std::uint64_t answer_window = 256;  // pings that can still be answered
     static constexpr std::uint64_t flush_every = 100;
 
     struct Sent {
@@ -50,14 +50,14 @@ private:
     platform::File file_;
     std::uint64_t count_;
     platform::Ticks interval_;
-    platform::Ticks last_wait_;
+    platform::Ticks final_wait_;
     std::uint64_t sent_ = 0;
     platform::Ticks first_send_ = 0;
     platform::Ticks next_send_ = 0;
     platform::Ticks wait_until_ = 0;
     std::uint64_t unflushed_ = 0;
     bool flushing_ = false;
-    std::array<Sent, window> sends_{};
+    std::array<Sent, answer_window> sends_{};
     std::array<std::array<std::byte, ping_bytes>, batch> storage_{};
     std::array<platform::Datagram, batch> slots_{};
 };

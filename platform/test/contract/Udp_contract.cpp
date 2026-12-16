@@ -191,7 +191,7 @@ struct Oversize {
         }
         if (got.size() >= 2) {
             const bool exact = got.size() == 2 && got[0] == pattern(100, 2) && got[1] == pattern(100, 4);
-            program.stop(exact && receiver.truncated() == 1 ? 0 : 12);
+            program.stop(exact && receiver.dropped_too_big() == 1 ? 0 : 12);
         } else if (++steps > 10'000) {
             program.stop(took_too_long);
         }

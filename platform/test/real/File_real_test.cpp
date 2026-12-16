@@ -1,4 +1,4 @@
-// Linked with -Wl,--wrap=fdatasync -Wl,--wrap=fsync, so the test can fail a flush and count syncs.
+// Linked with --wrap for fdatasync, fsync and fstat, so tests can fail them and count syncs.
 #include "darkstar/platform/File.h"
 #include "darkstar/platform/Machine.h"
 #include "darkstar/testkit/ScratchDir.h"
@@ -22,9 +22,11 @@
 // Names fixed by the linker's --wrap.
 extern "C" int __real_fdatasync(int fd);  // NOLINT(bugprone-reserved-identifier)
 extern "C" int __real_fsync(int fd);      // NOLINT(bugprone-reserved-identifier)
+extern "C" int __real_fstat(int fd, struct stat* st);  // NOLINT(bugprone-reserved-identifier)
 
 namespace {
 std::atomic<int> fail_next_fdatasync{0};
+std::atomic<int> fail_next_fstat{0};
 std::atomic<int> directory_fsyncs{0};
 std::atomic<int> fdatasyncs{0};
 }  // namespace
@@ -44,6 +46,14 @@ extern "C" int __wrap_fsync(int fd) {  // NOLINT(bugprone-reserved-identifier)
         directory_fsyncs.fetch_add(1);
     }
     return __real_fsync(fd);
+}
+
+extern "C" int __wrap_fstat(int fd, struct stat* st) {  // NOLINT(bugprone-reserved-identifier)
+    if (fail_next_fstat.exchange(0) != 0) {
+        errno = EIO;
+        return -1;
+    }
+    return __real_fstat(fd, st);
 }
 
 namespace darkstar::platform {
@@ -232,6 +242,22 @@ TEST(FileReal, FailedTruncatingOpenKeepsTheFile) {
     // There is no core 1000, so pinning the helper thread fails after the file is open.
     Machine machine{CorePlan{{1000}}};
     EXPECT_FALSE(machine.open_file(path, true));
+    EXPECT_EQ(std::filesystem::file_size(path), 1000U);
+}
+
+// open_file reads the file's size after opening it, so that read failing must not empty the file.
+TEST(FileReal, FailedSizeReadKeepsTheFile) {
+    const testkit::ScratchDir dir("darkstar-file");
+    const std::string path = dir.file("journal");
+    {
+        Machine machine{CorePlan{}};
+        auto file = machine.open_file(path, false);
+        ASSERT_TRUE(file && file->append(bytes(1000)));
+    }
+    Machine machine{CorePlan{}};
+    fail_next_fstat = 1;
+    EXPECT_FALSE(machine.open_file(path, true));
+    fail_next_fstat = 0;
     EXPECT_EQ(std::filesystem::file_size(path), 1000U);
 }
 

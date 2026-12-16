@@ -24,7 +24,7 @@ public:
 
     [[nodiscard]] WakeId wake_id() const noexcept;
     [[nodiscard]] Endpoint local() const noexcept;
-    [[nodiscard]] std::uint64_t truncated() const noexcept;
+    [[nodiscard]] std::uint64_t dropped_too_big() const noexcept;
     // Datagrams dropped because the receive buffer was full.
     [[nodiscard]] std::expected<std::uint64_t, Error> dropped() const noexcept;
     [[nodiscard]] std::expected<std::size_t, Error> receive_batch(std::span<Datagram> slots) noexcept;

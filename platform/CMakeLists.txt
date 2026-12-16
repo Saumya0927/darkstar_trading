@@ -36,12 +36,12 @@ if(DARKSTAR_PLATFORM STREQUAL "real")
   darkstar_tests(darkstar_platform_kernel_tests LABEL kernel
     SOURCES test/real/Clock_kernel_test.cpp
     LIBS darkstar_platform)
-  # Wraps fdatasync and fsync to fail flushes and count syncs, so it needs its own executable.
+  # Wraps fdatasync, fsync and fstat to fail them and count syncs, so it needs its own executable.
   darkstar_tests(darkstar_platform_file_real_tests LABEL real
     SOURCES test/real/File_real_test.cpp
     LIBS darkstar_platform darkstar_testkit)
   target_link_options(darkstar_platform_file_real_tests PRIVATE
-    -Wl,--wrap=fdatasync -Wl,--wrap=fsync)
+    -Wl,--wrap=fdatasync -Wl,--wrap=fsync -Wl,--wrap=fstat)
 
   # Replaces the global operator new, so it needs its own executable.
   # ThreadSanitizer's runtime defines operator new too, so the TSan build skips it.

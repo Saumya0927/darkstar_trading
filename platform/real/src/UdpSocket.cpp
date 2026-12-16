@@ -99,7 +99,7 @@ UdpSocket::UdpSocket(int fd, Endpoint local)
 UdpSocket::UdpSocket(UdpSocket&& other) noexcept
     : fd_(std::exchange(other.fd_, -1)),
       local_(other.local_),
-      truncated_(other.truncated_),
+      too_big_(other.too_big_),
       batch_(std::move(other.batch_)) {}
 
 UdpSocket& UdpSocket::operator=(UdpSocket&& other) noexcept {
@@ -109,7 +109,7 @@ UdpSocket& UdpSocket::operator=(UdpSocket&& other) noexcept {
         }
         fd_ = std::exchange(other.fd_, -1);
         local_ = other.local_;
-        truncated_ = other.truncated_;
+        too_big_ = other.too_big_;
         batch_ = std::move(other.batch_);
     }
     return *this;
@@ -125,7 +125,7 @@ WakeId UdpSocket::wake_id() const noexcept { return WakeId{static_cast<std::uint
 
 Endpoint UdpSocket::local() const noexcept { return local_; }
 
-std::uint64_t UdpSocket::truncated() const noexcept { return truncated_; }
+std::uint64_t UdpSocket::dropped_too_big() const noexcept { return too_big_; }
 
 // Read on demand, so the receive path pays nothing for it.
 std::expected<std::uint64_t, Error> UdpSocket::dropped() const noexcept {
@@ -171,7 +171,7 @@ std::expected<std::size_t, Error> UdpSocket::receive_batch(std::span<Datagram> s
         h.msg_controllen = control_size;
         h.msg_flags = 0;
         if (cut) {
-            ++truncated_;
+            ++too_big_;
             continue;
         }
         if (whole != i) {

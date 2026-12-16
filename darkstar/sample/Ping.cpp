@@ -22,7 +22,7 @@ platform::StepResult wake_at(platform::Ticks when) {
 Ping::Ping(platform::Clock& clock, platform::Program& program, platform::UdpSocket socket,
            platform::File file, std::uint64_t count)
     : clock_(clock), program_(program), socket_(std::move(socket)), file_(std::move(file)), count_(count),
-      interval_(clock.ticks_per_second() / 100), last_wait_(clock.ticks_per_second() / 10) {
+      interval_(clock.ticks_per_second() / 100), final_wait_(clock.ticks_per_second() / 10) {
     for (std::size_t i = 0; i < batch; ++i) {
         slots_[i].buffer = storage_[i];
     }
@@ -33,7 +33,7 @@ bool Ping::take(const PingMessage& answer) {
     if (answer.sequence >= sent_) {
         return false;
     }
-    Sent& sent = sends_[answer.sequence % window];
+    Sent& sent = sends_[answer.sequence % answer_window];
     if (!sent.awaiting || sent.at != answer.sent) {
         return false;
     }
@@ -90,14 +90,14 @@ platform::StepResult Ping::step() {
             return idle;
         }
         // A full queue (false) drops this ping. Its sequence number shows as a gap in the file.
-        sends_[sent_ % window] = Sent{.at = now, .awaiting = true};
+        sends_[sent_ % answer_window] = Sent{.at = now, .awaiting = true};
         ++sent_;
         // The next beat after now, so a late step skips the beats it missed.
         next_send_ = first_send_ + ((now - first_send_) / interval_ + 1) * interval_;
         if (sent_ < count_) {
             return wake_at(next_send_);
         }
-        wait_until_ = now + last_wait_;
+        wait_until_ = now + final_wait_;
     }
 
     if (!flushing_) {

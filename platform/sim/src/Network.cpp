@@ -214,7 +214,7 @@ std::size_t WorldState::receive(std::uint64_t socket, std::span<Datagram> slots)
         s.charged -= per_datagram_charge + q.bytes.size();
         emit_seam(EventKind::receive, s.machine, static_cast<std::uint32_t>(socket), q.bytes, q.hash);
         if (q.bytes.size() > slots[whole].buffer.size()) {
-            ++s.truncated;
+            ++s.too_big;
             give_payload(std::move(q.bytes));
             continue;
         }
@@ -285,7 +285,7 @@ WakeId UdpSocket::wake_id() const noexcept { return WakeId{id_}; }
 
 Endpoint UdpSocket::local() const noexcept { return detail::entry(world_->sockets, id_).local; }
 
-std::uint64_t UdpSocket::truncated() const noexcept { return detail::entry(world_->sockets, id_).truncated; }
+std::uint64_t UdpSocket::dropped_too_big() const noexcept { return detail::entry(world_->sockets, id_).too_big; }
 
 std::expected<std::uint64_t, Error> UdpSocket::dropped() const noexcept {
     return detail::entry(world_->sockets, id_).dropped;
