@@ -208,6 +208,16 @@
       }
     },
     {
+      "name": "release-dev",
+      "inherits": "test-base",
+      "configurePreset": "release",
+      "filter": {
+        "include": {
+          "label": "^(unit|real|data)$"
+        }
+      }
+    },
+    {
       "name": "fuzz",
       "inherits": "test-base",
       "configurePreset": "fuzz",

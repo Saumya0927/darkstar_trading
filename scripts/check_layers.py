@@ -20,9 +20,10 @@ log10 log1p log2 logb ilogb pow cbrt hypot erf erfc tgamma lgamma sqrt fabs floo
 lround llround rint lrint llrint nearbyint fma fmin fmax fdim copysign frexp ldexp scalbn scalbln
 modf fmod remainder remquo nextafter nexttoward nan sincos exp10 pow10 j0 j1 jn y0 y1 yn""".split())
 ROLE_SUFFIXES = [("_sim_test.cpp", "sim"), ("_real_test.cpp", "real"), ("_kernel_test.cpp", "kernel"),
+                 ("_data_test.cpp", "data"), ("_golden.cpp", "golden"),
                  ("_test.cpp", "unit"), ("_bench.cpp", "bench"), ("_fuzz.cpp", "fuzz"),
                  ("_contract.cpp", "contract")]
-TEST_ROLES = {"unit", "sim", "fuzz", "contract"}
+TEST_ROLES = {"unit", "sim", "fuzz", "contract", "golden"}
 INCLUDE_RE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]')
 
 
@@ -77,7 +78,7 @@ def classify(rel, platform):
         exempt = len(parts) == 3 and name == "main.cpp"
     else:
         return None  # testkit and anything fetched are not bound
-    if role in ("real", "kernel", "bench") or (role == "contract" and platform != "sim"):
+    if role in ("real", "kernel", "data", "bench") or (role == "contract" and platform != "sim"):
         exempt = True
     bound = not exempt
     state = bound and role == "source" and component not in ("tests",)

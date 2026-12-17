@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+target darkstar/core/X_golden.cpp darkstar_core
+expect role darkstar/core/X_golden.cpp darkstar_core

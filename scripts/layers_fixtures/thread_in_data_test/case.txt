@@ -1,0 +1,3 @@
+platform real
+depends core: messages
+expect none

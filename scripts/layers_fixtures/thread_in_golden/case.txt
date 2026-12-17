@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+expect symbol darkstar/core/X_golden.cpp pthread_create
+expect header darkstar/core/X_golden.cpp thread

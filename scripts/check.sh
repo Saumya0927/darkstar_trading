@@ -23,8 +23,8 @@ for preset in debug debug-sim tsan relassert-sim release fuzz; do
     cmake --build --preset "$preset"
 done
 
-# The -dev test presets add the kernel label to debug and tsan.
-for tests in debug-dev debug-sim tsan-dev relassert-sim release fuzz; do
+# The -dev test presets add the kernel label to debug and tsan, and the data label to release.
+for tests in debug-dev debug-sim tsan-dev relassert-sim release-dev fuzz; do
     step "test $tests"
     ctest --preset "$tests"
 done

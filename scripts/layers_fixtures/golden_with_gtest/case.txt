@@ -1,0 +1,4 @@
+platform sim
+depends core: messages
+needs gtest
+expect none
