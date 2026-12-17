@@ -18,6 +18,8 @@
 namespace darkstar::platform {
 namespace {
 
+constexpr std::int64_t start_ns = WorldConfig{}.realtime_start_ns;
+
 constexpr std::int64_t us = 1'000;
 constexpr std::int64_t ms = 1'000'000;
 constexpr std::int64_t second = 1'000 * ms;
@@ -279,7 +281,7 @@ TEST(Network, StepCostAdvancesClock) {
     testkit::run_world(world);
     // A send costs 3.1 us in this machine's ticks, give or take one tick of rounding.
     const auto expected = static_cast<std::int64_t>(
-        static_cast<unsigned __int128>(3'100) * MachineClock(seed, 0).rate() / 1'000'000'000U);
+        static_cast<unsigned __int128>(3'100) * MachineClock(seed, 0, start_ns).rate() / 1'000'000'000U);
     const auto spent = static_cast<std::int64_t>(readings[1] - readings[0]);
     EXPECT_GE(spent, expected - 1);
     EXPECT_LE(spent, expected + 1);
@@ -463,10 +465,29 @@ TEST(Network, KernelTimeIsTakenAtDelivery) {
     const auto deliveries = recorder.of(EventKind::delivery);
     ASSERT_EQ(times.size(), 5U);
     ASSERT_EQ(deliveries.size(), 5U);
-    const MachineClock clock(seed, 1);
+    const MachineClock clock(seed, 1, start_ns);
     for (std::size_t i = 0; i < times.size(); ++i) {
         EXPECT_EQ(times[i], clock.kernel_time_at(deliveries[i].time));
     }
+}
+
+TEST(Network, KernelTimeStartsAtTheConfiguredTime) {
+    Counts counts;
+    std::vector<std::int64_t> times;
+    WorldConfig config{testkit::seed(), 100 * ms, nullptr, nullptr};
+    config.realtime_start_ns = 1'580'418'000LL * second;  // 16:00:00 New York time
+    World world(config);
+    Machine& a = world.add_machine("a");
+    Machine& b = world.add_machine("b");
+    world.set_link(a, b, LinkSettings{50 * us, 0, 0, 0});
+    world.start(b, "rx", assemble_time_taker, TimeConfig{&times});
+    PairConfig c{&counts, 1, 1, 16, ms, &b, &world, true};
+    world.start(a, "tx", assemble_sender, c);
+    testkit::run_world(world);
+    ASSERT_EQ(times.size(), 1U);
+    // A machine's realtime starts within 1 ms of the setting and runs at most 1.378 times nominal.
+    EXPECT_GE(times[0], config.realtime_start_ns - ms);
+    EXPECT_LE(times[0], config.realtime_start_ns + 200 * ms);
 }
 
 TEST(Network, SetLinkRejectsBadSettings) {

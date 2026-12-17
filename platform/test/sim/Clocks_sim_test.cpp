@@ -1,4 +1,5 @@
 #include "darkstar/platform/internal/Clocks.h"
+#include "darkstar/platform/World.h"
 #include "darkstar/testkit/Generators.h"
 #include "darkstar/testkit/Property.h"
 
@@ -11,6 +12,8 @@
 namespace darkstar::platform {
 namespace {
 
+constexpr std::int64_t start_ns = WorldConfig{}.realtime_start_ns;
+
 using testkit::integers;
 using testkit::tuples;
 constexpr std::int64_t hour_ns = 3'600'000'000'000LL;
@@ -18,7 +21,7 @@ constexpr std::int64_t hour_ns = 3'600'000'000'000LL;
 DARKSTAR_PROPERTY(Clocks, CounterNeverRunsBackward,
                   tuples(integers(0, 1'000'000), integers(0, hour_ns), integers(0, hour_ns)),
                   [](const std::tuple<std::int64_t, std::int64_t, std::int64_t>& t) {
-                      const MachineClock clock(static_cast<std::uint64_t>(std::get<0>(t)), 0);
+                      const MachineClock clock(static_cast<std::uint64_t>(std::get<0>(t)), 0, start_ns);
                       const auto [a, b] = std::minmax(std::get<1>(t), std::get<2>(t));
                       return clock.counter_at(a) <= clock.counter_at(b);
                   })
@@ -26,7 +29,7 @@ DARKSTAR_PROPERTY(Clocks, CounterNeverRunsBackward,
 DARKSTAR_PROPERTY(Clocks, WakeTimeRoundsUp,
                   tuples(integers(0, 1'000'000), integers(0, 10'000'000'000'000LL)),
                   [](const std::tuple<std::int64_t, std::int64_t>& t) {
-                      const MachineClock clock(static_cast<std::uint64_t>(std::get<0>(t)), 1);
+                      const MachineClock clock(static_cast<std::uint64_t>(std::get<0>(t)), 1, start_ns);
                       const Ticks wanted = clock.counter_at(0) + static_cast<Ticks>(std::get<1>(t));
                       const std::int64_t when = clock.time_of(wanted);
                       return clock.counter_at(when) >= wanted &&
@@ -43,7 +46,7 @@ TEST(Clocks, RateShares) {
     for (std::uint64_t seed = 0; seed < 10'000; ++seed) {
         std::uint64_t lo = ~0ULL, hi = 0;
         for (std::uint32_t m = 0; m < 3; ++m) {
-            const std::uint64_t r = MachineClock(seed, m).rate();
+            const std::uint64_t r = MachineClock(seed, m, start_ns).rate();
             lo = std::min(lo, r);
             hi = std::max(hi, r);
         }
@@ -64,7 +67,7 @@ TEST(Clocks, RateShares) {
 }
 
 TEST(Clocks, RestartStartsLow) {
-    MachineClock clock(42, 0);
+    MachineClock clock(42, 0, start_ns);
     const std::int64_t at = 5 * hour_ns;
     clock.restart(42, 0, at);
     EXPECT_LT(clock.counter_at(at), 1ULL << 44);
@@ -72,17 +75,27 @@ TEST(Clocks, RestartStartsLow) {
 }
 
 TEST(Clocks, KernelTimeContinuesAcrossRestart) {
-    MachineClock clock(42, 0);
+    MachineClock clock(42, 0, start_ns);
     const std::int64_t at = 5 * hour_ns;
     const std::int64_t before = clock.kernel_time_at(at);
     clock.restart(42, 0, at);
     EXPECT_EQ(clock.kernel_time_at(at), before);
-    EXPECT_GT(clock.kernel_time_at(at), 1'580'391'000LL * 1'000'000'000LL - 1'000'000);
+    EXPECT_GT(clock.kernel_time_at(at), start_ns - 1'000'000);
+}
+
+TEST(Clocks, RealtimeStartsAtConfiguredTime) {
+    constexpr std::int64_t close_ns = 1'580'418'000LL * 1'000'000'000LL;  // 16:00:00 New York time
+    for (std::uint64_t seed = 0; seed < 100; ++seed) {
+        const MachineClock at_close(seed, 0, close_ns);
+        ASSERT_LE(at_close.kernel_time_at(0) - close_ns, 1'000'000) << "seed " << seed;
+        ASSERT_GE(at_close.kernel_time_at(0) - close_ns, -1'000'000) << "seed " << seed;
+    }
+    EXPECT_EQ(WorldConfig{}.realtime_start_ns, 1'580'394'480LL * 1'000'000'000LL);  // 09:28:00 New York time
 }
 
 TEST(Clocks, KernelTimeRunsAtTheMachinesRate) {
     for (std::uint64_t seed = 0; seed < 1000; ++seed) {
-        const MachineClock clock(seed, 2);
+        const MachineClock clock(seed, 2, start_ns);
         const std::int64_t t1 = 3 * hour_ns;
         const std::int64_t t2 = t1 + 7'000'000'000LL;
         const auto expected = static_cast<std::int64_t>(static_cast<__int128>(t2 - t1) * clock.rate() /

@@ -10,8 +10,6 @@ namespace {
 constexpr std::uint64_t nominal = MachineClock::nominal_ticks_per_second;
 constexpr std::int64_t ns_per_second = 1'000'000'000;
 constexpr std::uint64_t counter_start_limit = 1ULL << 44;
-// 2020-01-30 13:30 UTC, on the replayed Nasdaq day.
-constexpr std::int64_t realtime_start_ns = 1'580'391'000LL * ns_per_second;
 
 // The seed picks one band for the whole run, then each machine draws its rate within it.
 std::uint64_t draw_rate(std::uint64_t seed, std::uint32_t machine) noexcept {
@@ -33,7 +31,7 @@ std::uint64_t draw_rate(std::uint64_t seed, std::uint32_t machine) noexcept {
 
 }  // namespace
 
-MachineClock::MachineClock(std::uint64_t seed, std::uint32_t machine_index) noexcept
+MachineClock::MachineClock(std::uint64_t seed, std::uint32_t machine_index, std::int64_t realtime_start_ns) noexcept
     : machine_(machine_index),
       rate_(draw_rate(seed, machine_index)),
       offset_(below(draw(seed, Stream::clock, 1 + machine_index, 1), counter_start_limit)),

@@ -39,6 +39,8 @@ struct WorldConfig {
     // Each machine's disk size, or 0 to draw 64 to 512 GiB from the seed. Set it small to test a
     // full disk or to cap the host memory a runaway writer can take.
     std::uint64_t disk_bytes = 0;
+    // Realtime at the run's start: 09:28:00 New York time on 30 January 2020, the replayed day.
+    std::int64_t realtime_start_ns = 1'580'394'480LL * 1'000'000'000LL;
 };
 
 struct ProgramExit {

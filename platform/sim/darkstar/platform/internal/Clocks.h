@@ -12,7 +12,7 @@ public:
     // The counter rate measured on an 8 core Xeon Platinum 8260 VM
     static constexpr std::uint64_t nominal_ticks_per_second = 2'394'400'000;
 
-    MachineClock(std::uint64_t seed, std::uint32_t machine_index) noexcept;
+    MachineClock(std::uint64_t seed, std::uint32_t machine_index, std::int64_t realtime_start_ns) noexcept;
 
     Ticks counter_at(std::int64_t time_ns) const noexcept;    // rounds down
     std::int64_t time_of(Ticks counter) const noexcept;       // the first time it reaches counter

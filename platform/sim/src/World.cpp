@@ -58,7 +58,7 @@ WorldState::~WorldState() { programs.clear(); }
 Machine& WorldState::add_machine(std::string_view name) {
     const auto index = static_cast<std::uint32_t>(machines.size());
     machines.push_back(MachineState{std::string(name), 0x0A00'0001U + index,
-                                    MachineClock(config.seed, index), nullptr, 0});
+                                    MachineClock(config.seed, index, config.realtime_start_ns), nullptr, 0});
     machines.back().handle.reset(new Machine(*this, index));
     // Unless a test sets it, each machine's disk holds 64 to 512 GiB, more than any run fills.
     constexpr std::uint64_t gib = 1ULL << 30;

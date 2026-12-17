@@ -20,6 +20,8 @@
 namespace darkstar::platform {
 namespace {
 
+constexpr std::int64_t start_ns = WorldConfig{}.realtime_start_ns;
+
 constexpr std::int64_t ms = 1'000'000;
 constexpr std::int64_t second = 1'000 * ms;
 
@@ -183,7 +185,7 @@ TEST(Scheduler, TimeJumpsToTheNextEvent) {
     const auto early_marks = recorder.of(EventKind::early_step).size();
     EXPECT_LE(steps - early_marks, 11U);
     // The ten 1 s periods run on this machine's counter, which drifts from true time.
-    const double rate = static_cast<double>(MachineClock(seed, 0).rate());
+    const double rate = static_cast<double>(MachineClock(seed, 0, start_ns).rate());
     const double ten_periods = 10e9 * static_cast<double>(MachineClock::nominal_ticks_per_second) / rate;
     EXPECT_GE(static_cast<double>(result.end_ns), ten_periods - 1e6);
     EXPECT_LE(static_cast<double>(result.end_ns), ten_periods + 1e8);
