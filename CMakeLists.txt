@@ -25,6 +25,7 @@ include(cmake/identity.cmake)
 add_subdirectory(platform)
 add_subdirectory(testkit)
 add_subdirectory(darkstar/sample)
+add_subdirectory(darkstar/messages)
 
 # Simulation has no program binaries. The World starts each program's assemble function.
 if(DARKSTAR_PLATFORM STREQUAL "real")
