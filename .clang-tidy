@@ -16,3 +16,5 @@ CheckOptions:
   bugprone-unused-return-value.AllowCastToVoid: true
   # Running out of memory ends the program by design: there is no recovery from it.
   bugprone-exception-escape.IgnoredExceptions: 'bad_alloc,bad_array_new_length,length_error'
+  # Report any struct that reordering would shrink by 8 bytes or more, not only by more than 24
+  clang-analyzer-optin.performance.Padding:AllowedPad: 7

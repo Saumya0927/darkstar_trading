@@ -40,8 +40,8 @@ private:
 
     // Behind a pointer, so moving the File never moves the atomics the helper uses.
     std::unique_ptr<Shared> shared_;
-    int fd_ = -1;  // copy of shared_->fd, so append never touches the shared cache line
     std::uint64_t appended_ = 0;
+    int fd_ = -1;  // copy of shared_->fd, so append never touches the shared cache line
     std::optional<Error> failure_;  // the append error every later append repeats
 };
 

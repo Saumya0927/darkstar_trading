@@ -1,5 +1,7 @@
 #pragma once
 
+#include "darkstar/platform/CacheLine.h"
+
 #include <atomic>
 
 namespace darkstar::platform {
@@ -11,8 +13,8 @@ bool stopped(const Program& program) noexcept;
 int stop_event(const Program& program) noexcept;
 }  // namespace detail
 
-// Lets any component stop the runner. Hot threads poll it every pass, so it has its own cache line.
-class alignas(64) Program {
+// Lets any component stop the runner. Hot threads poll it each pass so it gets lines of its own
+class alignas(no_false_sharing) Program {
 public:
     Program(const Program&) = delete;
     Program& operator=(const Program&) = delete;

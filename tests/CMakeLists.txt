@@ -19,4 +19,12 @@ else()
   target_compile_definitions(darkstar_tests_real PRIVATE
     DARKSTAR_PING="$<TARGET_FILE:ping>" DARKSTAR_PONG="$<TARGET_FILE:pong>")
   add_dependencies(darkstar_tests_real ping pong)
+
+  # Replaces the global operator new so it needs its own executable
+  # ThreadSanitizer's runtime defines operator new too so the TSan build skips it
+  if(NOT CMAKE_CXX_FLAGS MATCHES "sanitize=thread")
+    darkstar_tests(darkstar_tests_alloc_real LABEL real
+      SOURCES real/HotPathAlloc_real_test.cpp
+      LIBS darkstar_sample darkstar_testkit)
+  endif()
 endif()

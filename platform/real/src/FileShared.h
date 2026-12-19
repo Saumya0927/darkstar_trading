@@ -1,5 +1,6 @@
 #pragma once
 
+#include "darkstar/platform/CacheLine.h"
 #include "darkstar/platform/File.h"
 
 #include <atomic>
@@ -11,7 +12,7 @@ namespace darkstar::platform {
 
 inline constexpr std::uint64_t failed_bit = 1ULL << 63;
 
-// The step thread writes the first cache line and the flush helper the second, so they don't
+// The step thread writes the first 128 bytes and the flush helper the second so they don't
 // false-share. The helper touches the first only to clear directory_fd after its first sync.
 struct File::Shared {  // NOLINT(clang-analyzer-optin.performance.Padding)
     int fd = -1;
@@ -22,7 +23,8 @@ struct File::Shared {  // NOLINT(clang-analyzer-optin.performance.Padding)
     std::atomic<std::int32_t> requests{0};
     std::atomic<bool> stopping{false};
 
-    alignas(64) std::atomic<std::uint64_t> durable_word{0};  // durable length, top bit once failed
+    // Durable length, top bit once failed
+    alignas(no_false_sharing) std::atomic<std::uint64_t> durable_word{0};
     Error error{};  // written before the failed bit is published
     std::thread helper;
 

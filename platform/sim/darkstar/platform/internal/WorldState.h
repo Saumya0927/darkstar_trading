@@ -48,12 +48,12 @@ struct ComponentState {
 };
 
 struct ProgramState {
-    std::uint32_t machine;
-    std::uint16_t index;  // on its machine
     std::string name;
     std::unique_ptr<Runner> runner;
-    std::uint16_t components = 0;
+    std::uint32_t machine;
     int exit_code = -1;
+    std::uint16_t index;  // on its machine
+    std::uint16_t components = 0;
     bool stopped = false;
 };
 
@@ -68,9 +68,9 @@ struct CoreState {
 
 struct MachineState {
     std::string name;
-    std::uint32_t address;
     MachineClock clock;
     std::unique_ptr<Machine> handle;
+    std::uint32_t address;
     std::uint16_t programs = 0;
     std::uint16_t next_port = 32'768;  // walks upward, so a port just freed isn't reused at once
 };
@@ -84,13 +84,13 @@ struct Queued {
 };
 
 struct SocketState {
-    std::uint32_t machine;
-    Endpoint local;
-    std::deque<Queued> queue;
+    std::deque<Queued> queue{};
     std::uint64_t charged = 0;  // bytes of the receive buffer in use
     std::uint64_t too_big = 0;
     std::uint64_t dropped = 0;  // for a full receive buffer
     std::vector<std::uint32_t> waiters{};  // components that wake on it
+    std::uint32_t machine;
+    Endpoint local;
     std::optional<Endpoint> peer{};  // once connected, the only source it accepts
 };
 
@@ -226,13 +226,13 @@ public:
     std::int64_t now_ns = 0;
     std::int64_t end_ns = 0;
     std::uint32_t running = none;
-    std::int64_t local_ns = 0;
     std::uint32_t seam_calls = 0;
+    std::int64_t local_ns = 0;
     std::uint64_t steps = 0;
     std::vector<std::string> failures;
-    bool started = false;
     std::atomic<std::uint64_t> progress{0};
     std::atomic<std::uint32_t> current{none};
+    bool started = false;
 
 private:
     LinkState& link(std::uint32_t from, std::uint32_t to);
@@ -261,6 +261,8 @@ private:
     bool freeze_before(std::uint32_t a, std::uint32_t b) const noexcept;
     void refresh_freeze(std::uint32_t core_slot);
 
+    bool looping_ = false;  // in run's loop, the only place emit may skip the hold
+    bool index_dirty_ = true;
     std::uint64_t early_ppm_;
     std::uint64_t sequence_ = 0;
     std::size_t stopped_programs_ = 0;
@@ -275,16 +277,14 @@ private:
     std::vector<std::vector<std::byte>> spare_payloads_;  // datagram buffers kept for reuse
     std::vector<std::byte> take_payload(std::span<const std::byte> bytes);
     void give_payload(std::vector<std::byte>&& bytes) noexcept;
-    bool looping_ = false;  // in run's loop, the only place emit may skip the hold
-    bool index_dirty_ = true;
     std::uint32_t leaves_ = 0;              // a power of two, at least the core count
+    std::uint32_t freeze_leaves_ = 0;
     std::vector<std::int64_t> start_;       // per component: next start time, never if stopped
     static constexpr std::uint64_t not_drawn = ~std::uint64_t{0};
     std::vector<std::uint64_t> tie_draw_;       // per component: breaks ties between equal starts
     std::vector<std::uint64_t> tie_draw_step_;  // the step count tie_draw_ was drawn for
     std::vector<std::uint32_t> core_best_;  // per core: its member that runs first
     std::vector<std::uint32_t> tree_;       // tree_[1] is the core whose best runs next
-    std::uint32_t freeze_leaves_ = 0;
     std::vector<std::uint32_t> freeze_tree_;  // freeze_tree_[1] is the core that freezes next
 };
 

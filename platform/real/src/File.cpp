@@ -55,13 +55,13 @@ void run_flush_helper(File::Shared& shared) {
 }
 
 File::File(std::unique_ptr<Shared> shared, std::uint64_t size_at_open) noexcept
-    : shared_(std::move(shared)), fd_(shared_->fd), appended_(size_at_open) {}
+    : shared_(std::move(shared)), appended_(size_at_open), fd_(shared_->fd) {}
 
 // The moved-from File drops its fd, so a stray append fails with EBADF.
 File::File(File&& other) noexcept
     : shared_(std::move(other.shared_)),
-      fd_(std::exchange(other.fd_, -1)),
       appended_(std::exchange(other.appended_, 0)),
+      fd_(std::exchange(other.fd_, -1)),
       failure_(std::exchange(other.failure_, std::nullopt)) {}
 
 File& File::operator=(File&& other) noexcept {

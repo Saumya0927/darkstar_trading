@@ -57,8 +57,10 @@ WorldState::~WorldState() { programs.clear(); }
 
 Machine& WorldState::add_machine(std::string_view name) {
     const auto index = static_cast<std::uint32_t>(machines.size());
-    machines.push_back(MachineState{std::string(name), 0x0A00'0001U + index,
-                                    MachineClock(config.seed, index, config.realtime_start_ns), nullptr, 0});
+    machines.push_back(MachineState{.name = std::string(name),
+                                    .clock = MachineClock(config.seed, index, config.realtime_start_ns),
+                                    .handle = nullptr,
+                                    .address = 0x0A00'0001U + index});
     machines.back().handle.reset(new Machine(*this, index));
     // Unless a test sets it, each machine's disk holds 64 to 512 GiB, more than any run fills.
     constexpr std::uint64_t gib = 1ULL << 30;
@@ -70,7 +72,10 @@ Machine& WorldState::add_machine(std::string_view name) {
 Runner& WorldState::new_program(Machine& machine, std::string_view name) {
     MachineState& m = machines[machine.index_];
     const auto id = static_cast<std::uint32_t>(programs.size());
-    programs.push_back(ProgramState{machine.index_, m.programs++, std::string(name), nullptr});
+    programs.push_back(ProgramState{.name = std::string(name),
+                                    .runner = nullptr,
+                                    .machine = machine.index_,
+                                    .index = m.programs++});
     programs.back().runner = std::make_unique<Runner>(machine);
     Program& program = programs.back().runner->program();
     program.world_ = this;

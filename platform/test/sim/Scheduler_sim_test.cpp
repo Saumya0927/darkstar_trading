@@ -60,10 +60,10 @@ struct Waiter {
     Clock& clock;
     Program& program;
     std::vector<bool>* early;
-    int limit;
     std::int64_t period_ns;
-    Ticks requested = 0;
+    int limit;
     int on_time = 0;
+    Ticks requested = 0;
     StepResult step() {
         const Ticks now = clock.now();
         const bool before = requested != 0 && now < requested;
@@ -80,14 +80,14 @@ struct Waiter {
 
 struct WaiterConfig {
     std::vector<bool>* early;
-    int limit;
     std::int64_t period_ns;
+    int limit;
     int core;
 };
 
 std::expected<void, Error> assemble_waiter(Machine& m, Runner& r, const WaiterConfig& c) {
-    r.emplace<Waiter>(Placement::off_path, c.core, m.clock(), r.program(), c.early, c.limit,
-                      c.period_ns);
+    r.emplace<Waiter>(Placement::off_path, c.core, m.clock(), r.program(), c.early, c.period_ns,
+                      c.limit);
     return {};
 }
 
@@ -98,7 +98,7 @@ TEST(Scheduler, NeverBeforeReadyTimeExceptEarlySteps) {
         World world(config(seed, 10 * second, &recorder));
         Machine& m = world.add_machine("m1");
         std::vector<bool> early;
-        world.start(m, "p", assemble_waiter, WaiterConfig{&early, 2000, ms, 0});
+        world.start(m, "p", assemble_waiter, WaiterConfig{.early = &early, .period_ns = ms, .limit = 2000, .core = 0});
         testkit::run_world(world);
         // Each step that came before its time must follow an early_step event for it.
         std::size_t step = 0;
@@ -179,7 +179,7 @@ TEST(Scheduler, TimeJumpsToTheNextEvent) {
     World world(config(seed, 100 * second, &recorder));
     Machine& m = world.add_machine("m1");
     std::vector<bool> early;
-    world.start(m, "p", assemble_waiter, WaiterConfig{&early, 11, second, 0});
+    world.start(m, "p", assemble_waiter, WaiterConfig{.early = &early, .period_ns = second, .limit = 11, .core = 0});
     const RunResult result = testkit::run_world(world);
     const auto steps = recorder.of(EventKind::step_start).size();
     const auto early_marks = recorder.of(EventKind::early_step).size();
@@ -406,7 +406,10 @@ TEST(Scheduler, ObserverSeesTimeOrder) {
         Machine& m = world.add_machine(name);
         world.start(m, "busy", assemble_busy, BusyConfig{{0, 1}, 5000});
         world.start(m, "wait", assemble_waiter,
-                    WaiterConfig{&early[static_cast<std::size_t>(machine++)], 500, 3 * ms, 1});
+                    WaiterConfig{.early = &early[static_cast<std::size_t>(machine++)],
+                                 .period_ns = 3 * ms,
+                                 .limit = 500,
+                                 .core = 1});
     }
     testkit::run_world(world);
     ASSERT_GT(recorder.events.size(), 10'000U);
@@ -435,7 +438,7 @@ std::uint64_t log_hash(std::uint64_t seed) {
     Machine& m2 = world.add_machine("m2");
     world.start(m1, "busy", assemble_busy, BusyConfig{{0, 1}, 3000});
     std::vector<bool> early;
-    world.start(m2, "wait", assemble_waiter, WaiterConfig{&early, 300, 2 * ms, 0});
+    world.start(m2, "wait", assemble_waiter, WaiterConfig{.early = &early, .period_ns = 2 * ms, .limit = 300, .core = 0});
     testkit::run_world(world);
     return world.events().hash();
 }

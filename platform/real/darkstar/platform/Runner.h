@@ -1,5 +1,6 @@
 #pragma once
 
+#include "darkstar/platform/CacheLine.h"
 #include "darkstar/platform/Clock.h"
 #include "darkstar/platform/Endpoint.h"
 #include "darkstar/platform/Program.h"
@@ -7,7 +8,6 @@
 
 #include <cstdint>
 #include <memory>
-#include <new>
 #include <utility>
 #include <vector>
 
@@ -86,8 +86,8 @@ public:
 
     const void* address() const noexcept override { return &component; }
 
-    // Own cache line, so components on different cores don't false-share.
-    alignas(std::hardware_destructive_interference_size) alignas(C) C component;
+    // Own cache lines so components on different cores don't false-share
+    alignas(no_false_sharing) alignas(C) C component;
 };
 
 }  // namespace detail

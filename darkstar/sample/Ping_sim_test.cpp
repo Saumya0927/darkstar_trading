@@ -28,9 +28,9 @@ constexpr platform::LinkSettings steady{.delay_ns = 50 * us, .jitter_ns = 0, .lo
 constexpr platform::LinkSettings lossy{.delay_ns = 50 * us, .jitter_ns = 0, .loss_ppm = 1'000'000, .duplicate_ppm = 0};
 
 struct Pair {
-    int ping_exit = -1;
     std::vector<Record> records;
     platform::Ticks ticks_per_second = 0;
+    int ping_exit = -1;
     bool passed = false;
 };
 

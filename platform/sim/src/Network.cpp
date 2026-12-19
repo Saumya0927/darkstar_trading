@@ -63,7 +63,7 @@ std::expected<std::uint64_t, Error> WorldState::bind(std::uint32_t machine, Endp
         return std::unexpected(Error{Error::Kind::address_in_use, Error::Operation::bind, 0});
     }
     const std::uint64_t id = next_handle++;
-    sockets.emplace(id, SocketState{machine, Endpoint{own, port}, {}});
+    sockets.emplace(id, SocketState{.machine = machine, .local = Endpoint{own, port}});
     ports.emplace(std::pair{machine, port}, id);
     return id;
 }
