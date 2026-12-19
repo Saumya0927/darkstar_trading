@@ -31,7 +31,7 @@ namespace layout::order_delete {
 inline constexpr Code<Letter, 0> type;
 inline constexpr BigEndian<std::uint16_t, 1> locate;
 inline constexpr BigEndian<std::uint16_t, 3> tracking;
-inline constexpr BigEndian48<5> time;
+inline constexpr TimeField<6, 5> time;
 inline constexpr BigEndian<std::uint64_t, 11> ref;
 inline constexpr std::size_t bytes = 19;
 static_assert(locate.offset == type.end() && tracking.offset == locate.end() &&
@@ -133,15 +133,59 @@ TEST(Fields, TwoByteCodeIsBigEndian) {
     EXPECT_EQ(copy, m);
 }
 
+// The day's first Add Order prices VOD at $19.84
+TEST(Fields, FourBytePriceWidens) {
+    const auto m = from<4>({0x00, 0x03, 0x07, 0x00});
+    EXPECT_EQ(read(m, PriceField<4, 0>{}), Price{198'400});
+    std::array<std::byte, 4> copy{};
+    write(copy, PriceField<4, 0>{}, Price{198'400});
+    EXPECT_EQ(copy, m);
+    const auto largest = from<4>({0xFF, 0xFF, 0xFF, 0xFF});
+    EXPECT_EQ(read(largest, PriceField<4, 0>{}), Price{4'294'967'295});
+}
+
 // A wire price above the largest int64 reads as negative and still writes back unchanged
-TEST(Fields, PriceIsBitForBit) {
+TEST(Fields, EightBytePricesAreBitForBit) {
     const auto m = from<8>({0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01});
-    const Price price{std::bit_cast<std::int64_t>(read(m, BigEndian<std::uint64_t, 0>{}))};
-    EXPECT_EQ(price, Price{lowest + 1});
+    EXPECT_EQ(read(m, PriceField<8, 0>{}), Price{lowest + 1});
+    EXPECT_EQ(read(m, Price8Field<0>{}), Price8{lowest + 1});
     std::array<std::byte, 8> copy{};
-    write(copy, BigEndian<std::uint64_t, 0>{}, std::bit_cast<std::uint64_t>(price.value));
+    write(copy, PriceField<8, 0>{}, Price{lowest + 1});
+    EXPECT_EQ(copy, m);
+    copy.fill(std::byte{0});
+    write(copy, Price8Field<0>{}, Price8{lowest + 1});
     EXPECT_EQ(copy, m);
 }
+
+TEST(Fields, TimesReadAsDayNanos) {
+    const auto six = from<6>({0x0D, 0x18, 0xC2, 0xEE, 0x38, 0xB2});
+    const auto eight = from<8>({0x00, 0x00, 0x0D, 0x18, 0xC2, 0xEE, 0x38, 0xB2});
+    const DayNanos first_add_order{14'400'000'768'178};
+    EXPECT_EQ(read(six, TimeField<6, 0>{}), first_add_order);
+    EXPECT_EQ(read(eight, TimeField<8, 0>{}), first_add_order);
+    std::array<std::byte, 6> six_copy{};
+    std::array<std::byte, 8> eight_copy{};
+    write(six_copy, TimeField<6, 0>{}, first_add_order);
+    write(eight_copy, TimeField<8, 0>{}, first_add_order);
+    EXPECT_EQ(six_copy, six);
+    EXPECT_EQ(eight_copy, eight);
+}
+
+DARKSTAR_PROPERTY(Fields, TypedFieldsRoundTrip, testkit::integers(lowest, highest),
+                  [](std::int64_t drawn) {
+    const auto v = std::bit_cast<std::uint64_t>(drawn);
+    const Price four{static_cast<std::int64_t>(v & 0xFFFF'FFFF)};
+    const DayNanos six{v & 0xFFFF'FFFF'FFFF};
+    std::array<std::byte, 34> m{};
+    write(m, PriceField<4, 0>{}, four);
+    write(m, PriceField<8, 4>{}, Price{drawn});
+    write(m, Price8Field<12>{}, Price8{drawn});
+    write(m, TimeField<6, 20>{}, six);
+    write(m, TimeField<8, 26>{}, DayNanos{v});
+    return read(m, PriceField<4, 0>{}) == four && read(m, PriceField<8, 4>{}) == Price{drawn} &&
+           read(m, Price8Field<12>{}) == Price8{drawn} && read(m, TimeField<6, 20>{}) == six &&
+           read(m, TimeField<8, 26>{}) == DayNanos{v};
+})
 
 // The day's first Order Delete
 TEST(Fields, SampleLayoutReadsOrderDelete) {
@@ -151,7 +195,7 @@ TEST(Fields, SampleLayoutReadsOrderDelete) {
     EXPECT_EQ(static_cast<char>(read(m, d::type)), 'D');
     EXPECT_EQ(read(m, d::locate), 7'457U);
     EXPECT_EQ(read(m, d::tracking), 0U);
-    EXPECT_EQ(read(m, d::time), 14'400'025'561'237U);
+    EXPECT_EQ(read(m, d::time), DayNanos{14'400'025'561'237});
     EXPECT_EQ(read(m, d::ref), 1'524U);
 }
 
@@ -185,6 +229,19 @@ TEST(Fields, Write48RejectsValuesThatDoNotFit) {
     std::array<std::byte, 6> m{};
     EXPECT_DEATH(write(m, BigEndian48<0>{}, std::uint64_t{1} << 48),
                  "Fields\\.h:[0-9]+: assertion failed: value >> 48 == 0");
+    EXPECT_DEATH(write(m, TimeField<6, 0>{}, DayNanos{std::uint64_t{1} << 48}),
+                 "Fields\\.h:[0-9]+: assertion failed: value >> 48 == 0");
+#else
+    GTEST_SKIP() << "assertions are off in this build";
+#endif
+}
+
+TEST(Fields, FourBytePriceRejectsPricesThatDoNotFit) {
+#ifdef DARKSTAR_ASSERTIONS
+    std::array<std::byte, 4> m{};
+    constexpr const char* does_not_fit = "Fields\\.h:[0-9]+: assertion failed: 0 <= price\\.value";
+    EXPECT_DEATH(write(m, PriceField<4, 0>{}, Price{-1}), does_not_fit);
+    EXPECT_DEATH(write(m, PriceField<4, 0>{}, Price{4'294'967'296}), does_not_fit);
 #else
     GTEST_SKIP() << "assertions are off in this build";
 #endif

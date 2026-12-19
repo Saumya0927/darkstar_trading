@@ -1,5 +1,6 @@
 #pragma once
 
+#include "darkstar/messages/Types.h"
 #include "darkstar/platform/Assert.h"
 
 #include <array>
@@ -40,6 +41,20 @@ struct Alpha : Field<Offset, N> {};
 
 template <WireCode E, std::size_t Offset>
 struct Code : Field<Offset, sizeof(E)> {};
+
+template <std::size_t Bytes, std::size_t Offset>
+    requires(Bytes == 4 || Bytes == 8)
+struct PriceField : Field<Offset, Bytes> {};
+
+template <std::size_t Offset>
+struct Price8Field : Field<Offset, 8> {};
+
+template <std::size_t Bytes, std::size_t Offset>
+    requires(Bytes == 6 || Bytes == 8)
+struct TimeField : Field<Offset, Bytes> {};
+
+// $429,496.7295, the most a 4 byte price field holds
+inline constexpr std::int64_t largest_price4 = 0xFFFF'FFFF;
 
 template <WireInteger T, std::size_t Offset>
 [[nodiscard]] T read(std::span<const std::byte> message, BigEndian<T, Offset> field) noexcept {
@@ -104,6 +119,55 @@ template <WireCode E, std::size_t Offset>
 void write(std::span<std::byte> message, Code<E, Offset>, std::type_identity_t<E> value) noexcept {
     using U = std::make_unsigned_t<std::underlying_type_t<E>>;
     write(message, BigEndian<U, Offset>{}, static_cast<U>(value));
+}
+
+template <std::size_t Bytes, std::size_t Offset>
+[[nodiscard]] Price read(std::span<const std::byte> message, PriceField<Bytes, Offset>) noexcept {
+    if constexpr (Bytes == 4) {
+        return Price{read(message, BigEndian<std::uint32_t, Offset>{})};
+    } else {
+        const std::uint64_t raw = read(message, BigEndian<std::uint64_t, Offset>{});
+        return Price{std::bit_cast<std::int64_t>(raw)};
+    }
+}
+
+template <std::size_t Bytes, std::size_t Offset>
+void write(std::span<std::byte> message, PriceField<Bytes, Offset>, Price price) noexcept {
+    if constexpr (Bytes == 4) {
+        DARKSTAR_ASSERT(0 <= price.value && price.value <= largest_price4);
+        write(message, BigEndian<std::uint32_t, Offset>{}, static_cast<std::uint32_t>(price.value));
+    } else {
+        write(message, BigEndian<std::uint64_t, Offset>{},
+              std::bit_cast<std::uint64_t>(price.value));
+    }
+}
+
+template <std::size_t Offset>
+[[nodiscard]] Price8 read(std::span<const std::byte> message, Price8Field<Offset>) noexcept {
+    return Price8{std::bit_cast<std::int64_t>(read(message, BigEndian<std::uint64_t, Offset>{}))};
+}
+
+template <std::size_t Offset>
+void write(std::span<std::byte> message, Price8Field<Offset>, Price8 price) noexcept {
+    write(message, BigEndian<std::uint64_t, Offset>{}, std::bit_cast<std::uint64_t>(price.value));
+}
+
+template <std::size_t Bytes, std::size_t Offset>
+[[nodiscard]] DayNanos read(std::span<const std::byte> message, TimeField<Bytes, Offset>) noexcept {
+    if constexpr (Bytes == 6) {
+        return DayNanos{read(message, BigEndian48<Offset>{})};
+    } else {
+        return DayNanos{read(message, BigEndian<std::uint64_t, Offset>{})};
+    }
+}
+
+template <std::size_t Bytes, std::size_t Offset>
+void write(std::span<std::byte> message, TimeField<Bytes, Offset>, DayNanos time) noexcept {
+    if constexpr (Bytes == 6) {
+        write(message, BigEndian48<Offset>{}, time.value);
+    } else {
+        write(message, BigEndian<std::uint64_t, Offset>{}, time.value);
+    }
 }
 
 }  // namespace darkstar::messages
