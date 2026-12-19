@@ -34,9 +34,16 @@ inline constexpr BigEndian<std::uint16_t, 3> tracking;
 inline constexpr TimeField<6, 5> time;
 inline constexpr BigEndian<std::uint64_t, 11> ref;
 inline constexpr std::size_t bytes = 19;
-static_assert(locate.offset == type.end() && tracking.offset == locate.end() &&
-              time.offset == tracking.end() && ref.offset == time.end() && ref.end() == bytes);
+static_assert(tiling_error(bytes, type, locate, tracking, time, ref) == 0);
 }  // namespace layout::order_delete
+
+// The result names the first field out of place, so a failing assert says which one
+using Two = BigEndian<std::uint16_t, 0>;
+static_assert(tiling_error(4, Two{}, BigEndian<std::uint16_t, 2>{}) == 0);
+static_assert(tiling_error(4, BigEndian<std::uint16_t, 1>{}, BigEndian<std::uint16_t, 3>{}) == 1);
+static_assert(tiling_error(5, Two{}, BigEndian<std::uint16_t, 3>{}) == 2);
+static_assert(tiling_error(4, BigEndian<std::uint32_t, 0>{}, BigEndian<std::uint16_t, 2>{}) == 2);
+static_assert(tiling_error(5, Two{}, BigEndian<std::uint16_t, 2>{}) == 3);
 
 template <std::size_t N>
 std::array<std::byte, N> from(const std::array<unsigned char, N>& raw) {

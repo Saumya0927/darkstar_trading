@@ -53,6 +53,22 @@ template <std::size_t Bytes, std::size_t Offset>
     requires(Bytes == 6 || Bytes == 8)
 struct TimeField : Field<Offset, Bytes> {};
 
+// 0 when the fields cover bytes in order with no gap or overlap, else the 1-based position of the
+// first field out of place, or one past the last when the length is wrong
+template <class... F>
+consteval std::size_t tiling_error(std::size_t bytes, F...) noexcept {
+    constexpr std::array<std::size_t, sizeof...(F)> offsets{F::offset...};
+    constexpr std::array<std::size_t, sizeof...(F)> ends{F::end()...};
+    std::size_t at = 0;
+    for (std::size_t i = 0; i < sizeof...(F); ++i) {
+        if (offsets[i] != at) {
+            return i + 1;
+        }
+        at = ends[i];
+    }
+    return at == bytes ? 0 : sizeof...(F) + 1;
+}
+
 // $429,496.7295, the most a 4 byte price field holds
 inline constexpr std::int64_t largest_price4 = 0xFFFF'FFFF;
 
