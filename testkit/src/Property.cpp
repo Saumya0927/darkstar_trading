@@ -60,7 +60,7 @@ Gen<std::vector<std::byte>> bytes(std::size_t max_size) {
 namespace {
 
 constexpr std::array<std::size_t, 4> blocks{8, 4, 2, 1};
-constexpr std::size_t value_edits = 3;  // to 0, halved, minus 1
+constexpr std::size_t value_edits = 65;  // to 0, then minus 2^63, 2^62, and so on down to 1
 
 }  // namespace
 
@@ -87,11 +87,20 @@ bool make_shrink_candidate(const std::vector<std::uint64_t>& choices, std::size_
     }
     const std::size_t i = k / value_edits;
     const std::size_t edit = k % value_edits;
-    if (i >= n || choices[i] == 0 || (edit == 1 && choices[i] == 1)) {
-        return false;  // nothing to lower, or halving 1 is the same as setting it to 0
+    if (i >= n || choices[i] == 0) {
+        return false;
+    }
+    std::uint64_t lowered = 0;
+    if (edit > 0) {
+        // Largest steps first so lowering a value is a binary search rather than a walk
+        const std::uint64_t step = std::uint64_t{1} << (value_edits - 1 - edit);
+        if (step >= choices[i]) {
+            return false;  // would wrap, or reach 0, which the first edit already tried
+        }
+        lowered = choices[i] - step;
     }
     out = choices;
-    out[i] = edit == 0 ? 0 : edit == 1 ? choices[i] / 2 : choices[i] - 1;
+    out[i] = lowered;
     return true;
 }
 

@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <numeric>
 #include <vector>
 
@@ -47,15 +48,16 @@ TEST(Property, CandidatesComeOneAtATimeInOrder) {
         auto edit = choices;
         edit[i] = 0;
         expected.push_back(edit);
-        if (choices[i] > 1) {
-            edit[i] = choices[i] / 2;
-            expected.push_back(edit);
+        for (int power = 63; power >= 0; --power) {
+            const std::uint64_t step = std::uint64_t{1} << power;
+            if (step < choices[i]) {
+                edit[i] = choices[i] - step;
+                expected.push_back(edit);
+            }
         }
-        edit[i] = choices[i] - 1;
-        expected.push_back(edit);
     }
-    // Blocks of 8, 4, 2 and 1 fit at 3, 7, 9 and 10 places, then 3 value edits per choice.
-    ASSERT_EQ(shrink_candidate_count(choices.size()), 3U + 7U + 9U + 10U + 30U);
+    // Blocks of 8, 4, 2 and 1 fit at 3, 7, 9 and 10 places, then 65 value edits per choice
+    ASSERT_EQ(shrink_candidate_count(choices.size()), 3U + 7U + 9U + 10U + 650U);
     std::vector<std::vector<std::uint64_t>> made;
     std::vector<std::uint64_t> buffer;
     for (std::size_t k = 0; k < shrink_candidate_count(choices.size()); ++k) {
@@ -65,7 +67,7 @@ TEST(Property, CandidatesComeOneAtATimeInOrder) {
     }
     EXPECT_EQ(made, expected);
     EXPECT_EQ(shrink_candidate_count(0), 0U);
-    EXPECT_EQ(shrink_candidate_count(1), 1U + 3U);
+    EXPECT_EQ(shrink_candidate_count(1), 1U + 65U);
 }
 
 // The 10 s bound leaves room for slow sanitizer builds.
@@ -78,6 +80,20 @@ TEST(Property, LargeInputsShrinkQuickly) {
     ASSERT_TRUE(failure.has_value());
     EXPECT_EQ(failure.value_or(std::vector<std::byte>{}).size(), 150U);
     EXPECT_LT(seconds, 10.0);
+}
+
+// Halving overshoots below the threshold so without bigger steps the last stretch is walked one value at a time
+TEST(Property, LargeIntegersShrinkInFewSteps) {
+    constexpr std::int64_t call_limit = 10'000;
+    std::int64_t calls = 0;
+    const auto everything = integers(0, std::numeric_limits<std::int64_t>::max());
+    const auto failure = find_failure(5, 1000, everything, [&](std::int64_t v) {
+        // Past the limit the property passes so a slow shrinker stops and the count catches it
+        return ++calls > call_limit || v < 100'000'000;
+    });
+    ASSERT_TRUE(failure.has_value());
+    EXPECT_EQ(failure.value_or(0), 100'000'000);
+    EXPECT_LE(calls, call_limit);
 }
 
 TEST(Property, PassingPropertyRunsAllCases) {
