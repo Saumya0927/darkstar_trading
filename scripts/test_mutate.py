@@ -137,7 +137,9 @@ class Mutate(unittest.TestCase):
                 +    best = a  # same
             """))
             pid_file = pathlib.Path(tmp) / "pids"
-            hang = (f"{sys.executable} -c \"import os, subprocess, time; "
+            # Hangs only once the patch is in so the run without it passes
+            hang = (f"{sys.executable} -c \"import os, subprocess, sys, time; "
+                    f"'# same' in open('calc.py').read() or sys.exit(0); "
                     f"p = subprocess.Popen(['sleep', '300']); "
                     f"open('{pid_file}', 'w').write(f'{{os.getpid()}} {{p.pid}}'); time.sleep(300)\"")
             result = run("plant", "--root", str(root), "--patch", str(harmless), "--preset", "none",
@@ -253,6 +255,84 @@ class Mutate(unittest.TestCase):
             self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
             self.assertIn("the test command did not run", result.stdout)
             self.assertNotIn("caught (test failed)", result.stdout)
+
+    def test_plant_whose_test_fails_without_the_fault_is_not_caught(self):
+        # A shell syntax error and a test that always fails exit nonzero with or without the patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_tree(tmp, GOOD_TEST)
+            breaking = root / "breaking.patch"
+            breaking.write_text(textwrap.dedent("""\
+                --- a/calc.py
+                +++ b/calc.py
+                @@ -1,4 +1,4 @@
+                 def max3(a, b, c):
+                     best = a
+                -    if b > best:
+                +    if b < best:
+                         best = b
+            """))
+            results = [run("plant", "--root", str(root), "--patch", str(breaking),
+                           "--preset", "none", "--test", test) for test in ("echo ^(a|b)", "exit 3")]
+        for result in results:
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("the test fails without the planted fault", result.stdout)
+            self.assertNotIn("caught (", result.stdout)
+
+    def test_plant_expecting_a_build_failure_needs_a_tree_that_builds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_tree(tmp, GOOD_TEST)
+            harmless = root / "harmless.patch"
+            harmless.write_text(textwrap.dedent("""\
+                --- a/calc.py
+                +++ b/calc.py
+                @@ -1,2 +1,2 @@
+                 def max3(a, b, c):
+                -    best = a
+                +    best = a  # same
+            """))
+            result = run("plant", "--root", str(root), "--patch", str(harmless), "--preset", "none",
+                         "--build", "exit 1", "--expect", "build-failure", "--test", "true")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("does not build without the planted fault", result.stdout)
+        self.assertNotIn("caught (", result.stdout)
+
+    def test_mutate_whose_test_fails_unmutated_kills_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_tree(tmp, GOOD_TEST)
+            result = run("mutate", "--root", str(root), "--file", "calc.py",
+                         "--test", "echo ^(a|b)")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("the test fails without the planted fault", result.stdout)
+        self.assertFalse([l for l in result.stdout.splitlines() if l.startswith("killed ")])
+
+    def test_mutate_checks_every_copy_without_the_fault(self):
+        # The test passes only in the first copy, so a check of copy0 alone would count kills
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_tree(tmp, GOOD_TEST)
+            test = f'case "$PWD" in *copy0) {sys.executable} test_calc.py ;; *) exit 1 ;; esac'
+            result = run("mutate", "--root", str(root), "--file", "calc.py", "--jobs", "2",
+                         "--test", test)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("the test fails without the planted fault", result.stdout)
+        self.assertFalse([l for l in result.stdout.splitlines() if l.startswith("killed ")])
+
+    def test_plant_whose_test_times_out_without_the_fault_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_tree(tmp, GOOD_TEST)
+            harmless = root / "harmless.patch"
+            harmless.write_text(textwrap.dedent("""\
+                --- a/calc.py
+                +++ b/calc.py
+                @@ -1,2 +1,2 @@
+                 def max3(a, b, c):
+                -    best = a
+                +    best = a  # same
+            """))
+            result = run("plant", "--root", str(root), "--patch", str(harmless), "--preset", "none",
+                         "--test", "sleep 5", "--timeout", "1")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("the test times out without the planted fault", result.stdout)
+        self.assertNotIn("caught (", result.stdout)
 
     def test_mutate_whose_test_cannot_run_kills_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:

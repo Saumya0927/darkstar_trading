@@ -5,7 +5,10 @@ mutate: plant one mutation at a time in --file and run --test; every mutant must
 plant:  apply --patch to a scratch copy, build --preset (or none), run --test; it must fail.
         --expect build-failure says the planted fault must stop the build itself (a warning gate);
         otherwise a patch that does not build is reported as such, never as caught.
-A test command the shell cannot find or execute (exit 127 or 126) is reported, never counted as caught."""
+Before any fault, mutate runs --test on every copy and plant builds its copy and, unless a build
+failure is expected, runs --test there. A test that fails or times out without the fault (a shell
+syntax error, a broken command) or a copy that does not build proves nothing and is reported, never
+counted as caught. So is a test command the shell cannot find or execute (exit 127 or 126)."""
 
 import argparse
 import concurrent.futures
@@ -100,8 +103,10 @@ def mutants(path, text):
 def run_bounded(command, cwd, timeout):
     """Runs a shell command in its own session; past the timeout the whole session is killed, so a
     hung test leaves no child behind. Returns (exit code or None for a timeout, output)."""
+    # Python's whole second bytecode cache could run old code after an edit within the same second
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     process = subprocess.Popen(command, shell=True, cwd=cwd, stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, text=True, start_new_session=True)
+                               stderr=subprocess.STDOUT, text=True, start_new_session=True, env=env)
     try:
         output, _ = process.communicate(timeout=timeout)
         return process.returncode, output
@@ -113,6 +118,22 @@ def run_bounded(command, cwd, timeout):
 
 NOT_RUN = (126, 127)  # the shell could not execute or find the test command
 NOT_RUN_MESSAGE = "the test command did not run: not caught, fix the command"
+FAILS_ALONE = "the test fails without the planted fault: not caught, fix the test command"
+TIMES_OUT_ALONE = ("the test times out without the planted fault: not caught, "
+                   "fix it or raise --timeout")
+NO_BUILD_ALONE = "the copy does not build without the planted fault: not caught, fix the build"
+
+
+def control(command, cwd, timeout, log=None):
+    """Runs the test on an unchanged copy. Returns None if it passed, else the message to print."""
+    code, output = run_bounded(command, cwd, timeout)
+    if log is not None:
+        log.append(output)
+    if code in NOT_RUN:
+        return NOT_RUN_MESSAGE
+    if code is None:
+        return TIMES_OUT_ALONE
+    return None if code == 0 else FAILS_ALONE
 
 
 def run_test(command, cwd, timeout):
@@ -155,6 +176,11 @@ def cmd_mutate(args):
     results = []
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            checks = pool.map(lambda copy: control(args.test, copy, args.timeout), copies)
+            for failed_alone in checks:
+                if failed_alone:
+                    print(failed_alone)
+                    return 2
             futures = []
             for index, item in enumerate(todo):
                 futures.append(pool.submit(one, item, copies[index % args.jobs]))
@@ -208,26 +234,38 @@ def cmd_plant(args):
     base = pathlib.Path(tempfile.mkdtemp(prefix=f"{os.getpid()}-", dir=SCRATCH))
     copy = base / "copy"
     log = []
+    def build():
+        if args.preset != "none":
+            preset = ["cmake", "--preset", args.preset, *fetched_sources(root, args.preset)]
+            configure = subprocess.run(preset, cwd=copy, capture_output=True, text=True)
+            made = subprocess.run(["cmake", "--build", "--preset", args.preset], cwd=copy,
+                                  capture_output=True, text=True)
+            log.append(configure.stdout + configure.stderr + made.stdout + made.stderr)
+            if configure.returncode != 0 or made.returncode != 0:
+                return False
+        if args.build:
+            made = subprocess.run(args.build, shell=True, cwd=copy, capture_output=True, text=True)
+            log.append(made.stdout + made.stderr)
+            return made.returncode == 0
+        return True
+
     try:
         copy_tree(root, copy)
+        if not build():
+            print(NO_BUILD_ALONE)
+            return 2
+        if args.expect != "build-failure":
+            failed_alone = control(args.test, copy, args.timeout, log)
+            if failed_alone:
+                print(failed_alone)
+                return 2
         patch = subprocess.run(["patch", "-p1", "--forward", "-i", str(args.patch.resolve())],
                                cwd=copy, capture_output=True, text=True)
         log.append(patch.stdout + patch.stderr)
         if patch.returncode != 0:
             print("patch did not apply")
             return 2
-        built = True
-        if args.preset != "none":
-            configure = subprocess.run(["cmake", "--preset", args.preset, *fetched_sources(root, args.preset)],
-                                       cwd=copy, capture_output=True, text=True)
-            build = subprocess.run(["cmake", "--build", "--preset", args.preset], cwd=copy,
-                                   capture_output=True, text=True)
-            log.append(configure.stdout + configure.stderr + build.stdout + build.stderr)
-            built = configure.returncode == 0 and build.returncode == 0
-        if built and args.build:
-            build = subprocess.run(args.build, shell=True, cwd=copy, capture_output=True, text=True)
-            log.append(build.stdout + build.stderr)
-            built = build.returncode == 0
+        built = build()
         if args.expect == "build-failure":
             print("caught (build failed)" if not built else "NOT caught (it built)")
             return 0 if not built else 1
