@@ -8,4 +8,4 @@ cmake 4.2.3-2ubuntu2
 ninja-build 1.13.2-1
 python3 3.14.3-0ubuntu2
 clang-tidy-21 1:21.1.8-6ubuntu1
-patch 2.8-2ubuntu0.26.04.1
+patch 2.8-2ubuntu0.26.04.2

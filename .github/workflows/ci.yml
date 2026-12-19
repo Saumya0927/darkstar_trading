@@ -9,7 +9,7 @@ permissions:
 
 env:
   # Ubuntu archive snapshot that has the versions pinned in cmake/toolchain-versions.txt.
-  SNAPSHOT: 20261212T120000Z
+  SNAPSHOT: 20261219T000000Z
 
 jobs:
   checks:
