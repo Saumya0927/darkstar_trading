@@ -1,5 +1,6 @@
 #pragma once
 
+#include "darkstar/messages/Dispatch.h"
 #include "darkstar/messages/Fields.h"
 #include "darkstar/messages/Types.h"
 
@@ -1258,5 +1259,86 @@ void encode(const RetailPriceImprovement& value,
             std::span<std::byte, layout::retail_price_improvement::bytes> out) noexcept;
 void encode(const DirectListingPriceDiscovery& value,
             std::span<std::byte, layout::direct_listing_price_discovery::bytes> out) noexcept;
+
+// Reads the type and stock locate without decoding, valid only while the message's bytes are
+class ItchView {
+public:
+    explicit ItchView(std::span<const std::byte> message) noexcept : message_(message) {}
+
+    [[nodiscard]] std::optional<ItchType> type() const noexcept {
+        if (message_.empty()) {
+            return std::nullopt;
+        }
+        return read(message_, Code<ItchType, 0>{});
+    }
+
+    // Every type has the stock locate at byte 1
+    [[nodiscard]] std::optional<std::uint16_t> locate() const noexcept {
+        if (message_.size() < 3) {
+            return std::nullopt;
+        }
+        return read(message_, BigEndian<std::uint16_t, 1>{});
+    }
+
+private:
+    std::span<const std::byte> message_;
+};
+
+// Decodes the message and passes it to handler.on, but only for the types the handler has an on for
+template <class Handler>
+[[nodiscard]] Dispatch dispatch_itch(std::span<const std::byte> message, Handler& handler) {
+    if (message.empty()) {
+        return Dispatch::bad_size;
+    }
+    switch (read(message, Code<ItchType, 0>{})) {
+    case ItchType::system_event:
+        return messages::detail::deliver<decode_system_event>(message, handler);
+    case ItchType::stock_directory:
+        return messages::detail::deliver<decode_stock_directory>(message, handler);
+    case ItchType::stock_trading_action:
+        return messages::detail::deliver<decode_stock_trading_action>(message, handler);
+    case ItchType::reg_sho_restriction:
+        return messages::detail::deliver<decode_reg_sho_restriction>(message, handler);
+    case ItchType::market_participant_position:
+        return messages::detail::deliver<decode_market_participant_position>(message, handler);
+    case ItchType::mwcb_decline_level:
+        return messages::detail::deliver<decode_mwcb_decline_level>(message, handler);
+    case ItchType::mwcb_status:
+        return messages::detail::deliver<decode_mwcb_status>(message, handler);
+    case ItchType::ipo_quoting_period_update:
+        return messages::detail::deliver<decode_ipo_quoting_period_update>(message, handler);
+    case ItchType::luld_auction_collar:
+        return messages::detail::deliver<decode_luld_auction_collar>(message, handler);
+    case ItchType::operational_halt:
+        return messages::detail::deliver<decode_operational_halt>(message, handler);
+    case ItchType::add_order:
+        return messages::detail::deliver<decode_add_order>(message, handler);
+    case ItchType::add_order_mpid:
+        return messages::detail::deliver<decode_add_order_mpid>(message, handler);
+    case ItchType::order_executed:
+        return messages::detail::deliver<decode_order_executed>(message, handler);
+    case ItchType::order_executed_with_price:
+        return messages::detail::deliver<decode_order_executed_with_price>(message, handler);
+    case ItchType::order_cancel:
+        return messages::detail::deliver<decode_order_cancel>(message, handler);
+    case ItchType::order_delete:
+        return messages::detail::deliver<decode_order_delete>(message, handler);
+    case ItchType::order_replace:
+        return messages::detail::deliver<decode_order_replace>(message, handler);
+    case ItchType::trade:
+        return messages::detail::deliver<decode_trade>(message, handler);
+    case ItchType::cross_trade:
+        return messages::detail::deliver<decode_cross_trade>(message, handler);
+    case ItchType::broken_trade:
+        return messages::detail::deliver<decode_broken_trade>(message, handler);
+    case ItchType::net_order_imbalance:
+        return messages::detail::deliver<decode_net_order_imbalance>(message, handler);
+    case ItchType::retail_price_improvement:
+        return messages::detail::deliver<decode_retail_price_improvement>(message, handler);
+    case ItchType::direct_listing_price_discovery:
+        return messages::detail::deliver<decode_direct_listing_price_discovery>(message, handler);
+    }
+    return Dispatch::unknown_type;
+}
 
 }  // namespace darkstar::messages::itch
