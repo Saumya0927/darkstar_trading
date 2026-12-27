@@ -21,8 +21,8 @@ lround llround rint lrint llrint nearbyint fma fmin fmax fdim copysign frexp lde
 modf fmod remainder remquo nextafter nexttoward nan sincos exp10 pow10 j0 j1 jn y0 y1 yn""".split())
 ROLE_SUFFIXES = [("_sim_test.cpp", "sim"), ("_real_test.cpp", "real"), ("_kernel_test.cpp", "kernel"),
                  ("_data_test.cpp", "data"), ("_golden.cpp", "golden"),
-                 ("_test.cpp", "unit"), ("_bench.cpp", "bench"), ("_fuzz.cpp", "fuzz"),
-                 ("_contract.cpp", "contract")]
+                 ("_test.cpp", "unit"), ("_test.h", "unit"), ("_bench.cpp", "bench"),
+                 ("_fuzz.cpp", "fuzz"), ("_contract.cpp", "contract")]
 TEST_ROLES = {"unit", "sim", "fuzz", "contract", "golden"}
 INCLUDE_RE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]')
 
@@ -122,6 +122,10 @@ def check_includes(root, rel, component, role, platform, rules, out):
                 out.append(f"include {where} \"{path}\" exists only in the other platform ({other})")
             else:
                 out.append(f"include {where} \"{path}\" does not resolve under an include root")
+            continue
+        # A test header may use GoogleTest and testkit, so only tests may include it
+        if path.endswith("_test.h") and role == "source" and component != "tests":
+            out.append(f"include {where} \"{path}\": only tests may include a test header")
             continue
         owner, internal = owner_of(path)
         if owner == component:
