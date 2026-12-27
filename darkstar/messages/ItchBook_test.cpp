@@ -1,19 +1,17 @@
+#include "darkstar/messages/Codec_test.h"
 #include "darkstar/messages/Itch.h"
-#include "darkstar/messages/TestPrint.h"
 #include "darkstar/messages/Text.h"
 
 #include "darkstar/testkit/Property.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
-#include <type_traits>
 
 // Generic code outside the protocol's namespace finds render through the argument's type
 template <class T>
@@ -24,71 +22,10 @@ std::size_t render_by_lookup(const T& value, std::span<char> out) {
 namespace darkstar::messages::itch {
 namespace {
 
-template <class... T>
-constexpr bool plain = ((std::is_trivially_copyable_v<T> && std::is_standard_layout_v<T>) && ...);
+using namespace codec_test;
+
 static_assert(plain<AddOrder, AddOrderMpid, OrderExecuted, OrderExecutedWithPrice, OrderCancel,
                     OrderDelete, OrderReplace, Trade, CrossTrade, BrokenTrade>);
-
-template <std::size_t N>
-std::array<std::byte, N> from(const std::array<unsigned char, N>& raw) {
-    std::array<std::byte, N> out{};
-    for (std::size_t i = 0; i < N; ++i) {
-        out[i] = std::byte{raw[i]};
-    }
-    return out;
-}
-
-template <class T>
-std::string rendered(const T& value) {
-    std::array<char, 512> line{};
-    return std::string(line.data(), render(value, line));
-}
-
-template <class T>
-std::array<std::byte, T::bytes> encoded(const T& value) {
-    std::array<std::byte, T::bytes> out{};
-    encode(value, out);
-    return out;
-}
-
-// One byte short, one long, empty, or with a byte that is no ITCH type, a decoder returns nothing
-template <std::size_t N, class Decode>
-void expect_rejects(const std::array<std::byte, N>& message, Decode decode) {
-    EXPECT_FALSE(decode(std::span(message).first(N - 1)).has_value());
-    std::array<std::byte, N + 1> longer{};
-    std::ranges::copy(message, longer.begin());
-    EXPECT_FALSE(decode(longer).has_value());
-    EXPECT_FALSE(decode(std::span<const std::byte>{}).has_value());
-    auto no_type = message;
-    no_type[0] = std::byte{'Z'};
-    EXPECT_FALSE(decode(no_type).has_value());
-}
-
-template <class T, class Decode>
-bool round_trips(const T& value, Decode decode) {
-    return decode(encoded(value)) == value;
-}
-
-// Draws cover each field's whole wire range, and codes and text take any byte
-std::uint16_t u16(testkit::Source& s) { return static_cast<std::uint16_t>(s.draw(1U << 16)); }
-std::uint32_t u32(testkit::Source& s) { return static_cast<std::uint32_t>(s.draw(1ULL << 32)); }
-std::uint64_t u64(testkit::Source& s) { return s.draw(0); }
-DayNanos time48(testkit::Source& s) { return DayNanos{s.draw(1ULL << 48)}; }
-Price price4(testkit::Source& s) { return Price{static_cast<std::int64_t>(s.draw(1ULL << 32))}; }
-
-template <class E>
-E code(testkit::Source& s) {
-    return static_cast<E>(static_cast<char>(s.draw(256)));
-}
-
-template <std::size_t N>
-std::array<char, N> text(testkit::Source& s) {
-    std::array<char, N> out{};
-    for (char& c : out) {
-        c = static_cast<char>(s.draw(256));
-    }
-    return out;
-}
 
 // The first message of each type on the replayed day, and B built from its table
 
@@ -546,19 +483,6 @@ TEST(ItchBook, BrokenTradeRejectsWrongSize) {
 TEST(ItchBook, BrokenTradeRenders) {
     EXPECT_EQ(rendered(broken_cross),
               "BrokenTrade locate=1 tracking=2 time=34200000980695 match=101757");
-}
-
-// Every byte value is read through Code because the lint rejects casting a constant to an enum
-template <class E>
-std::string defined_bytes() {
-    std::string defined;
-    for (unsigned value = 0; value < 256; ++value) {
-        const std::array<std::byte, 1> byte{std::byte{static_cast<unsigned char>(value)}};
-        if (is_defined(read(byte, Code<E, 0>{}))) {
-            defined += static_cast<char>(value);
-        }
-    }
-    return defined;
 }
 
 TEST(ItchBook, CodesDefineExactlyTheSpecificationsValues) {

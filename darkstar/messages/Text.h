@@ -20,4 +20,20 @@ namespace darkstar::messages::itch {
 [[nodiscard]] std::size_t render(const CrossTrade& value, std::span<char> out) noexcept;
 [[nodiscard]] std::size_t render(const BrokenTrade& value, std::span<char> out) noexcept;
 
+[[nodiscard]] std::size_t render(const SystemEvent& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const StockDirectory& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const StockTradingAction& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const RegShoRestriction& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const MarketParticipantPosition& value,
+                                 std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const MwcbDeclineLevel& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const MwcbStatus& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const IpoQuotingPeriodUpdate& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const LuldAuctionCollar& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const OperationalHalt& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const NetOrderImbalance& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const RetailPriceImprovement& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const DirectListingPriceDiscovery& value,
+                                 std::span<char> out) noexcept;
+
 }  // namespace darkstar::messages::itch

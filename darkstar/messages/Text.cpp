@@ -205,4 +205,130 @@ std::size_t render(const BrokenTrade& value, std::span<char> out) noexcept {
     return line.length();
 }
 
+std::size_t render(const SystemEvent& value, std::span<char> out) noexcept {
+    Line line = start(out, "SystemEvent", value);
+    line.field("event_code", value.event_code);
+    return line.length();
+}
+
+std::size_t render(const StockDirectory& value, std::span<char> out) noexcept {
+    Line line = start(out, "StockDirectory", value);
+    line.field("stock", value.stock);
+    line.field("market_category", value.market_category);
+    line.field("financial_status_indicator", value.financial_status_indicator);
+    line.field("round_lot_size", value.round_lot_size);
+    line.field("round_lots_only", value.round_lots_only);
+    line.field("issue_classification", value.issue_classification);
+    line.field("issue_sub_type", value.issue_sub_type);
+    line.field("authenticity", value.authenticity);
+    line.field("short_sale_threshold_indicator", value.short_sale_threshold_indicator);
+    line.field("ipo_flag", value.ipo_flag);
+    line.field("luld_reference_price_tier", value.luld_reference_price_tier);
+    line.field("etp_flag", value.etp_flag);
+    line.field("etp_leverage_factor", value.etp_leverage_factor);
+    line.field("inverse_indicator", value.inverse_indicator);
+    return line.length();
+}
+
+std::size_t render(const StockTradingAction& value, std::span<char> out) noexcept {
+    Line line = start(out, "StockTradingAction", value);
+    line.field("stock", value.stock);
+    line.field("trading_state", value.trading_state);
+    line.field("reserved", value.reserved);
+    line.field("reason", value.reason);
+    return line.length();
+}
+
+std::size_t render(const RegShoRestriction& value, std::span<char> out) noexcept {
+    Line line = start(out, "RegShoRestriction", value);
+    line.field("stock", value.stock);
+    line.field("reg_sho_action", value.reg_sho_action);
+    return line.length();
+}
+
+std::size_t render(const MarketParticipantPosition& value, std::span<char> out) noexcept {
+    Line line = start(out, "MarketParticipantPosition", value);
+    line.field("mpid", value.mpid);
+    line.field("stock", value.stock);
+    line.field("primary_market_maker", value.primary_market_maker);
+    line.field("market_maker_mode", value.market_maker_mode);
+    line.field("market_participant_state", value.market_participant_state);
+    return line.length();
+}
+
+std::size_t render(const MwcbDeclineLevel& value, std::span<char> out) noexcept {
+    Line line = start(out, "MwcbDeclineLevel", value);
+    line.field("level_1", value.level_1);
+    line.field("level_2", value.level_2);
+    line.field("level_3", value.level_3);
+    return line.length();
+}
+
+std::size_t render(const MwcbStatus& value, std::span<char> out) noexcept {
+    Line line = start(out, "MwcbStatus", value);
+    line.field("breached_level", value.breached_level);
+    return line.length();
+}
+
+std::size_t render(const IpoQuotingPeriodUpdate& value, std::span<char> out) noexcept {
+    Line line = start(out, "IpoQuotingPeriodUpdate", value);
+    line.field("stock", value.stock);
+    line.field("ipo_quotation_release_time", value.ipo_quotation_release_time);
+    line.field("ipo_quotation_release_qualifier", value.ipo_quotation_release_qualifier);
+    line.field("ipo_price", value.ipo_price);
+    return line.length();
+}
+
+std::size_t render(const LuldAuctionCollar& value, std::span<char> out) noexcept {
+    Line line = start(out, "LuldAuctionCollar", value);
+    line.field("stock", value.stock);
+    line.field("auction_collar_reference_price", value.auction_collar_reference_price);
+    line.field("upper_auction_collar_price", value.upper_auction_collar_price);
+    line.field("lower_auction_collar_price", value.lower_auction_collar_price);
+    line.field("auction_collar_extension", value.auction_collar_extension);
+    return line.length();
+}
+
+std::size_t render(const OperationalHalt& value, std::span<char> out) noexcept {
+    Line line = start(out, "OperationalHalt", value);
+    line.field("stock", value.stock);
+    line.field("market_code", value.market_code);
+    line.field("operational_halt_action", value.operational_halt_action);
+    return line.length();
+}
+
+std::size_t render(const NetOrderImbalance& value, std::span<char> out) noexcept {
+    Line line = start(out, "NetOrderImbalance", value);
+    line.field("paired_shares", value.paired_shares);
+    line.field("imbalance_shares", value.imbalance_shares);
+    line.field("imbalance_direction", value.imbalance_direction);
+    line.field("stock", value.stock);
+    line.field("far_price", value.far_price);
+    line.field("near_price", value.near_price);
+    line.field("current_reference_price", value.current_reference_price);
+    line.field("cross_type", value.cross_type);
+    line.field("price_variation_indicator", value.price_variation_indicator);
+    return line.length();
+}
+
+std::size_t render(const RetailPriceImprovement& value, std::span<char> out) noexcept {
+    Line line = start(out, "RetailPriceImprovement", value);
+    line.field("stock", value.stock);
+    line.field("interest_flag", value.interest_flag);
+    return line.length();
+}
+
+std::size_t render(const DirectListingPriceDiscovery& value, std::span<char> out) noexcept {
+    Line line = start(out, "DirectListingPriceDiscovery", value);
+    line.field("stock", value.stock);
+    line.field("open_eligibility_status", value.open_eligibility_status);
+    line.field("minimum_allowable_price", value.minimum_allowable_price);
+    line.field("maximum_allowable_price", value.maximum_allowable_price);
+    line.field("near_execution_price", value.near_execution_price);
+    line.field("near_execution_time", value.near_execution_time);
+    line.field("lower_price_range_collar", value.lower_price_range_collar);
+    line.field("upper_price_range_collar", value.upper_price_range_collar);
+    return line.length();
+}
+
 }  // namespace darkstar::messages::itch
