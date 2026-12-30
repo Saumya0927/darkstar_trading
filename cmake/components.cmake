@@ -65,6 +65,7 @@ function(darkstar_component name)
     # Run through scripts/bench.sh. Each file's main calls bench_main.
     add_executable(${lib}_bench ${ARG_BENCHES})
     target_link_libraries(${lib}_bench PRIVATE ${lib} darkstar_testkit darkstar_warnings)
+    target_compile_definitions(${lib}_bench PRIVATE DARKSTAR_DATA_DIR="${DARKSTAR_DATA_DIR}")
   endif()
   foreach(fuzzer IN LISTS ARG_FUZZERS)
     # X_fuzz.cpp keeps its saved inputs in corpus/X_fuzz/ beside it.

@@ -8,6 +8,9 @@
 // Each render sits in its struct's namespace so generic code finds it by argument lookup
 namespace darkstar::messages::itch {
 
+// Room for any line, with every byte escaped and every number at its widest
+inline constexpr std::size_t longest_line = 512;
+
 // The type then name=value per field in the specification's order, or 0 when out is too small
 [[nodiscard]] std::size_t render(const AddOrder& value, std::span<char> out) noexcept;
 [[nodiscard]] std::size_t render(const AddOrderMpid& value, std::span<char> out) noexcept;
