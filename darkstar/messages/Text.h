@@ -2,6 +2,7 @@
 
 #include "darkstar/messages/Itch.h"
 #include "darkstar/messages/MoldUdp64.h"
+#include "darkstar/messages/SoupBinTcp.h"
 
 #include <cstddef>
 #include <span>
@@ -52,3 +53,14 @@ namespace darkstar::messages::mold {
 [[nodiscard]] std::size_t render(const RequestPacket& value, std::span<char> out) noexcept;
 
 }  // namespace darkstar::messages::mold
+
+namespace darkstar::messages::soup {
+
+// Shows a payload by its size, since what is inside belongs to another protocol
+[[nodiscard]] std::size_t render(const SoupPacket& value, std::span<char> out) noexcept;
+// Leaves the password out of the line, which may end up in a log
+[[nodiscard]] std::size_t render(const LoginRequest& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const LoginAccepted& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const LoginRejected& value, std::span<char> out) noexcept;
+
+}  // namespace darkstar::messages::soup

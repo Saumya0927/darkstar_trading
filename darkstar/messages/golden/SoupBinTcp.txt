@@ -1,0 +1,12 @@
+LoginRequest username="darkst" password=hidden session="0000000601" next_sequence=1
+LoginRejected reason=S
+LoginRequest username="darkst" password=hidden session="0000000701" next_sequence=1
+LoginAccepted session="0000000701" next_sequence=1
+SoupPacket type=+ payload_bytes=13 payload=67617465776179207265616479
+SoupPacket type=R payload_bytes=0
+SoupPacket type=U payload_bytes=47 payload=4F0000001F42000000644141504C202020200000000000315CB83059504E4E30303030303030373031202020200000
+SoupPacket type=S payload_bytes=64 payload=41000020BDE736BC380000001F42000000644141504C202020200000000000315CB830590000000000001B59504E4E4C30303030303030373031202020200000
+SoupPacket type=S payload_bytes=36 payload=45000020BDE736BC9C0000001F000000640000000000315CB85200000000000023290000
+SoupPacket type=H payload_bytes=0
+SoupPacket type=O payload_bytes=0
+SoupPacket type=Z payload_bytes=0

@@ -34,6 +34,9 @@ using messages::PrintTo;
 namespace mold {
 using messages::PrintTo;
 }
+namespace soup {
+using messages::PrintTo;
+}
 
 }  // namespace darkstar::messages
 

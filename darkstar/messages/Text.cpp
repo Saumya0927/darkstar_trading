@@ -354,3 +354,40 @@ std::size_t render(const RequestPacket& value, std::span<char> out) noexcept {
 }
 
 }  // namespace darkstar::messages::mold
+
+namespace darkstar::messages::soup {
+
+std::size_t render(const SoupPacket& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("SoupPacket");
+    line.field("type", value.type);
+    line.field("payload_bytes", value.payload.size());
+    return line.length();
+}
+
+std::size_t render(const LoginRequest& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("LoginRequest");
+    line.field("username", value.username);
+    line.text(" password=hidden");
+    line.field("session", value.session);
+    line.field("next_sequence", value.next_sequence);
+    return line.length();
+}
+
+std::size_t render(const LoginAccepted& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("LoginAccepted");
+    line.field("session", value.session);
+    line.field("next_sequence", value.next_sequence);
+    return line.length();
+}
+
+std::size_t render(const LoginRejected& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("LoginRejected");
+    line.field("reason", value.reason);
+    return line.length();
+}
+
+}  // namespace darkstar::messages::soup
