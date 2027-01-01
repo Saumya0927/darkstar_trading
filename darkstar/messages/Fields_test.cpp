@@ -37,7 +37,7 @@ inline constexpr std::size_t bytes = 19;
 static_assert(tiling_error(bytes, type, locate, tracking, time, ref) == 0);
 }  // namespace layout::order_delete
 
-// The result names the first field out of place, so a failing assert says which one
+// The result names the first field out of place, for a failing assert to say which one
 using Two = BigEndian<std::uint16_t, 0>;
 static_assert(tiling_error(4, Two{}, BigEndian<std::uint16_t, 2>{}) == 0);
 static_assert(tiling_error(4, BigEndian<std::uint16_t, 1>{}, BigEndian<std::uint16_t, 3>{}) == 1);

@@ -1,4 +1,4 @@
-// Renders bytes as hexadecimal, 16 a line: the golden machinery's own test.
+// Renders bytes as hexadecimal, 16 a line: the golden machinery's own test
 #include <cstddef>
 #include <span>
 #include <string>

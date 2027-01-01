@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <charconv>
-#include <cstring>
 
 namespace darkstar::messages::soup {
 
@@ -38,38 +37,16 @@ std::optional<std::uint64_t> to_number(const SequenceText& text) noexcept {
 
 }  // namespace
 
-bool well_formed(const SoupPacket& packet) noexcept {
-    const std::size_t size = packet.payload.size();
-    switch (packet.type) {
-    case SoupType::debug:
-    case SoupType::sequenced:
-    case SoupType::unsequenced:
-        return size <= max_payload;
-    case SoupType::login_request:
-        return size == layout::login_request::bytes;
-    case SoupType::login_accepted:
-        return size == layout::login_accepted::bytes;
-    case SoupType::login_rejected:
-        return size == layout::login_rejected::bytes;
-    case SoupType::server_heartbeat:
-    case SoupType::client_heartbeat:
-    case SoupType::end_of_session:
-    case SoupType::logout_request:
-        return size == 0;
-    }
-    return false;
-}
-
 std::size_t encode(const SoupPacket& packet, std::span<std::byte> out) noexcept {
     namespace l = layout::header;
     DARKSTAR_ASSERT(well_formed(packet));
     const std::size_t bytes = header_bytes + packet.payload.size();
-    DARKSTAR_ASSERT(bytes <= out.size());
+    if (bytes > out.size()) {
+        return 0;
+    }
     write(out, l::length, static_cast<std::uint16_t>(bytes - l::length.size));
     write(out, l::type, packet.type);
-    if (!packet.payload.empty()) {
-        std::memcpy(out.data() + header_bytes, packet.payload.data(), packet.payload.size());
-    }
+    copy_bytes(out.subspan(header_bytes), packet.payload);
     return bytes;
 }
 
@@ -113,7 +90,8 @@ std::optional<LoginRejected> decode_login_rejected(const SoupPacket& packet) noe
     return LoginRejected{.reason = read(packet.payload, l::reason)};
 }
 
-void encode(const LoginRequest& value, std::span<std::byte, LoginRequest::bytes> out) noexcept {
+void encode(const LoginRequest& value,
+            std::span<std::byte, LoginRequest::packet_bytes> out) noexcept {
     namespace l = layout::login_request;
     const auto payload = start_packet(LoginRequest::type, out);
     write(payload, l::username, value.username);
@@ -122,14 +100,16 @@ void encode(const LoginRequest& value, std::span<std::byte, LoginRequest::bytes>
     write(payload, l::next_sequence, to_text(value.next_sequence));
 }
 
-void encode(const LoginAccepted& value, std::span<std::byte, LoginAccepted::bytes> out) noexcept {
+void encode(const LoginAccepted& value,
+            std::span<std::byte, LoginAccepted::packet_bytes> out) noexcept {
     namespace l = layout::login_accepted;
     const auto payload = start_packet(LoginAccepted::type, out);
     write(payload, l::session, value.session);
     write(payload, l::next_sequence, to_text(value.next_sequence));
 }
 
-void encode(const LoginRejected& value, std::span<std::byte, LoginRejected::bytes> out) noexcept {
+void encode(const LoginRejected& value,
+            std::span<std::byte, LoginRejected::packet_bytes> out) noexcept {
     namespace l = layout::login_rejected;
     write(start_packet(LoginRejected::type, out), l::reason, value.reason);
 }

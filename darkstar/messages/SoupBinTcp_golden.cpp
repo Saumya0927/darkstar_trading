@@ -34,7 +34,7 @@ std::string hex(std::span<const std::byte> bytes) {
 // Encoding what was decoded must give the stream's own bytes
 template <class Login>
 std::string login_line(const Login& login, std::span<const std::byte> bytes) {
-    std::array<std::byte, Login::bytes> again;
+    std::array<std::byte, Login::packet_bytes> again;
     again.fill(std::byte{0xFF});
     encode(login, again);
     return line_of(login) + (std::ranges::equal(again, bytes) ? "" : " encodes differently");

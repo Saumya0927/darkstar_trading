@@ -155,6 +155,20 @@ TEST(Reassembler, SpaceHoldsTheRestOfAnyPacket) {
     EXPECT_EQ(reassembler.space().size(), reassembler_bytes - (header_bytes + max_payload - 1));
 }
 
+// The start of an answer cut off by a lost connection must not join the next connection's bytes
+TEST(Reassembler, ResetForgetsTheLastConnection) {
+    const Bytes stream = stream_of(accepted_then_executed);
+    Reassembler reassembler;
+    EXPECT_TRUE(feed(reassembler, std::span(stream).first(13), 80).empty());
+    reassembler.reset();
+    EXPECT_EQ(feed(reassembler, stream, 80), accepted_then_executed);
+    EXPECT_TRUE(feed(reassembler, from<2>({0x00, 0x00}), 80).empty());
+    EXPECT_TRUE(reassembler.failed());
+    reassembler.reset();
+    EXPECT_FALSE(reassembler.failed());
+    EXPECT_EQ(feed(reassembler, stream, 80), accepted_then_executed);
+}
+
 #ifdef DARKSTAR_ASSERTIONS
 TEST(Reassembler, MisuseAsserts) {
     Reassembler reassembler;

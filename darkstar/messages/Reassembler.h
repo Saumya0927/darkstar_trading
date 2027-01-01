@@ -11,8 +11,8 @@ namespace darkstar::messages::soup {
 
 inline constexpr std::size_t reassembler_bytes = 2'048;
 
-// Rebuilds whole packets from TCP reads of any size. Call next until it returns nothing before
-// asking for space again
+// Rebuilds whole packets from one connection's TCP reads, whatever their size. Call next until it
+// returns nothing before asking for space again
 class Reassembler {
 public:
     Reassembler() = default;
@@ -29,7 +29,14 @@ public:
     // The next whole packet, or nothing when more bytes are needed or the stream is broken
     [[nodiscard]] std::optional<SoupPacket> next() noexcept;
 
-    // True for good once a length is 0 or above max_packet_length
+    // Forgets everything received, for a new connection
+    void reset() noexcept {
+        first_ = 0;
+        last_ = 0;
+        failed_ = false;
+    }
+
+    // True until reset once a length is 0 or above max_packet_length
     [[nodiscard]] bool failed() const noexcept { return failed_; }
 
 private:

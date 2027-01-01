@@ -69,6 +69,15 @@ consteval std::size_t tiling_error(std::size_t bytes, F...) noexcept {
     return at == bytes ? 0 : sizeof...(F) + 1;
 }
 
+// Copies any number of bytes. memcpy needs real pointers even for none, and an empty span's may
+// be null
+inline void copy_bytes(std::span<std::byte> out, std::span<const std::byte> from) noexcept {
+    DARKSTAR_ASSERT(from.size() <= out.size());
+    if (!from.empty()) {
+        std::memcpy(out.data(), from.data(), from.size());
+    }
+}
+
 // $429,496.7295, the most a 4 byte price field holds
 inline constexpr std::int64_t largest_price4 = 0xFFFF'FFFF;
 

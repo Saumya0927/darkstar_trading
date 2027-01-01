@@ -2,8 +2,6 @@
 
 #include "darkstar/platform/Assert.h"
 
-#include <cstring>
-
 namespace darkstar::messages::mold {
 
 namespace l = layout::header;
@@ -65,9 +63,7 @@ bool Packer::add(std::span<const std::byte> message) noexcept {
     }
     const std::span<std::byte> at = buffer_.subspan(used_, block);
     write(at, block_length, static_cast<std::uint16_t>(message.size()));
-    if (!message.empty()) {
-        std::memcpy(at.data() + block_length.size, message.data(), message.size());
-    }
+    copy_bytes(at.subspan(block_length.size), message);
     used_ += block;
     ++count_;
     return true;
@@ -76,6 +72,13 @@ bool Packer::add(std::span<const std::byte> message) noexcept {
 std::span<const std::byte> Packer::finish() noexcept {
     write(buffer_, l::count, count_);
     return buffer_.first(used_);
+}
+
+void Packer::restart() noexcept {
+    first_ += count_;
+    count_ = 0;
+    used_ = header_bytes;
+    write(buffer_, l::sequence, first_);
 }
 
 }  // namespace darkstar::messages::mold

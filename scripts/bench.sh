@@ -25,7 +25,7 @@ for label, i in (("p50", 0), ("p99", 1), ("p99.9", 2)):
               " ".join(f"{v:.3f}" for v in values))
 c = [v[0] for v in side["control"]]
 s = [v[0] for v in side["subject"]]
-# A shift partway through a session would decide the verdict, so a wide spread gets none
+# A shift partway through a session would decide the verdict. A wide spread gets none
 spread = max((max(v) - min(v)) / statistics.median(v) for v in (c, s))
 shown = min(s) > max(c) or max(s) < min(c)
 # Identical benchmarks can show a difference under 1 percent, so one that small needs a second

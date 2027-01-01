@@ -84,7 +84,7 @@ TEST(DayReader, SplitsAtEveryPosition) {
     }
 }
 
-// Only a message cut at a chunk's edge is copied, so one whole in a chunk arrives where it lies
+// Only a message cut at a chunk's edge is copied. One whole in a chunk arrives where it lies
 TEST(DayReader, DeliversWholeMessagesInPlace) {
     const std::vector<std::byte> day = built_day();
     auto r = reader();

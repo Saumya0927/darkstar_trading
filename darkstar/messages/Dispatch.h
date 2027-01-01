@@ -25,7 +25,7 @@ concept HandlesWrongly =
      });
 
 namespace detail {
-// The message type comes from the decoder, so a case cannot pair one type with another's decoder
+// The message type comes from the decoder. A case cannot pair one type with another's decoder
 template <auto decode, class Handler>
 Dispatch deliver(std::span<const std::byte> message, Handler& handler) {
     using Message = typename decltype(decode(message))::value_type;

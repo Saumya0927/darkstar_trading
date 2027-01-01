@@ -1,6 +1,6 @@
 include(GoogleTest)
 
-# Data kept outside the repository, such as the replayed Nasdaq day in data/itch.
+# Data kept outside the repository, such as the replayed Nasdaq day in data/itch
 set(DARKSTAR_DATA_DIR "${PROJECT_SOURCE_DIR}/../data" CACHE PATH "Folder holding data the data tests read")
 
 # The layer check compares each component's DEPENDS with cmake/layers.txt through this file.
@@ -62,7 +62,7 @@ function(darkstar_component name)
     target_compile_definitions(${lib}_data_tests PRIVATE DARKSTAR_DATA_DIR="${DARKSTAR_DATA_DIR}")
   endif()
   if(ARG_BENCHES AND DARKSTAR_PLATFORM STREQUAL "real")
-    # Run through scripts/bench.sh. X_bench.cpp has its own main and becomes its own program.
+    # Run through scripts/bench.sh. X_bench.cpp has its own main and becomes its own program
     foreach(bench IN LISTS ARG_BENCHES)
       get_filename_component(stem "${bench}" NAME_WE)
       add_executable(${lib}_${stem} ${bench})
@@ -99,7 +99,7 @@ function(darkstar_fuzz name)
   endif()
 endfunction()
 
-# Writes a file's bytes into a header as a constant array, rewriting it only when they change.
+# Writes a file's bytes into a header as a constant array, rewriting it only when they change
 function(darkstar_golden_header source header variable)
   file(READ "${source}" hex HEX)
   string(LENGTH "${hex}" digits)
@@ -116,13 +116,13 @@ function(darkstar_golden_header source header variable)
 endfunction()
 
 # A golden test. RENDER defines golden_render(); the test compares its output for INPUT with
-# EXPECTED, both compiled in, so it reads no file. Real builds also get a tool that rewrites EXPECTED.
+# EXPECTED. Both are compiled in and it reads no file. Real builds also get a tool that rewrites EXPECTED
 function(darkstar_golden name)
   cmake_parse_arguments(ARG "" "INPUT;EXPECTED;RENDER" "LIBS" ${ARGN})
   set(input "${CMAKE_CURRENT_SOURCE_DIR}/${ARG_INPUT}")
   set(expected "${CMAKE_CURRENT_SOURCE_DIR}/${ARG_EXPECTED}")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${input}" "${expected}")
-  # A new golden test starts with an empty expected file, which update_golden.sh then fills.
+  # A new golden test starts with an empty expected file, which update_golden.sh then fills
   if(NOT EXISTS "${expected}")
     file(TOUCH "${expected}")
   endif()

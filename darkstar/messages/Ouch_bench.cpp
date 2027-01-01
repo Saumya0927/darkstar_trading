@@ -31,7 +31,7 @@ constexpr std::size_t cache_line = 64;
     std::abort();
 }
 
-// The same numbers in every run, so the subject and the control see the same messages
+// The same numbers in every run give the subject and the control the same messages
 class Numbers {
 public:
     std::uint64_t below(std::uint64_t bound) noexcept {
@@ -208,7 +208,7 @@ void time_reads(std::span<double> samples, Read read) {
     }
 }
 
-// Everything between a TCP read and the handler: reassemble, find the type, decode
+// Everything between a TCP read and the handler: reassemble, check the packet, decode
 void answers(std::span<double> samples) {
     soup::Reassembler reassembler;
     Keeps handler;
@@ -217,8 +217,10 @@ void answers(std::span<double> samples) {
         std::memcpy(reassembler.space().data(), bytes.data(), bytes.size());
         reassembler.received(bytes.size());
         while (const auto packet = reassembler.next()) {
-            handled +=
-                ouch::dispatch_from_venue(packet->payload, handler) == Dispatch::handled ? 1 : 0;
+            if (packet->type == soup::SoupType::sequenced && soup::well_formed(*packet) &&
+                ouch::dispatch_from_venue(packet->payload, handler) == Dispatch::handled) {
+                ++handled;
+            }
         }
     });
     if (handled != samples.size() * passes * count) {

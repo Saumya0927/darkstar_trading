@@ -1,5 +1,6 @@
 // However a stream is cut into reads, the reassembler agrees with a plain walk of it, and every
 // packet it gives encodes back to its bytes
+#include "darkstar/messages/OrderSession.h"
 #include "darkstar/messages/Reassembler.h"
 #include "darkstar/messages/SoupBinTcp.h"
 
@@ -7,7 +8,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -71,19 +74,48 @@ bool canonical(Bytes text) {
     return all.size() - start == 1 || all[start] != '0';
 }
 
-// A login's sequence number may be written more than one way, so only the canonical one comes back
+// What the text says, or nothing unless it is spaces and then digits below 2^64
+std::optional<std::uint64_t> number(Bytes text) {
+    constexpr std::uint64_t most = std::numeric_limits<std::uint64_t>::max();
+    std::optional<std::uint64_t> value;
+    for (const std::byte byte : text) {
+        if (byte == std::byte{' '} && !value) {
+            continue;
+        }
+        const std::uint64_t digit = std::to_integer<std::uint64_t>(byte) - '0';
+        if (digit > 9 || value.value_or(0) > (most - digit) / 10) {
+            return std::nullopt;
+        }
+        value = value.value_or(0) * 10 + digit;
+    }
+    return value;
+}
+
+// A session name parses exactly when it is ten digits, and then gives the same name back
+bool session_agrees(const SessionName& name) {
+    const auto session = parse_session_name(name);
+    const bool digits =
+        std::ranges::all_of(name,
+                            [](char c) { return std::string_view("0123456789").contains(c); });
+    return session.has_value() == digits && (!session || session_name(*session) == name);
+}
+
+// Only the canonical form of a sequence number comes back, since others mean the same number
 template <class Login, class Decode>
 bool login_encodes_back(const soup::SoupPacket& packet, Bytes bytes, Decode decode) {
     const auto login = decode(packet);
-    if (!login) {
-        return true;
+    const bool fits = packet.type == Login::type && bytes.size() == Login::packet_bytes;
+    const auto expected = fits ? number(bytes.last(20)) : std::nullopt;
+    if (!login || !expected) {
+        return login.has_value() == expected.has_value();
     }
-    std::array<std::byte, Login::bytes> again;
+    std::array<std::byte, Login::packet_bytes> again;
     again.fill(std::byte{0xFF});
     encode(*login, again);
-    const std::size_t text = Login::bytes - 20;
+    const std::size_t text = Login::packet_bytes - 20;
     const Bytes payload = Bytes(again).subspan(soup::header_bytes);
-    return soup::well_formed(packet) &&
+    return soup::well_formed(packet) && login->next_sequence == *expected &&
+           session_agrees(login->session) &&
            decode(soup::SoupPacket{.type = packet.type, .payload = payload}) == login &&
            std::ranges::equal(Bytes(again).first(text), bytes.first(text)) &&
            (!canonical(bytes.subspan(text)) || std::ranges::equal(again, bytes));

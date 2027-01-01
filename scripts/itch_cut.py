@@ -76,7 +76,7 @@ def self_test():
         with open(day, "wb") as f:
             f.write(b"".join(blocks))
         out = os.path.join(tmp, "out")
-        # Small chunks put chunk boundaries inside lengths and messages.
+        # Small chunks put chunk boundaries inside lengths and messages
         for chunk_size in (1, 2, 3, 7, CHUNK):
             assert first_per_type(day, out, 2, chunk_size) == {ord("S"): 2, ord("A"): 2, ord("D"): 2}
             with open(out, "rb") as f:

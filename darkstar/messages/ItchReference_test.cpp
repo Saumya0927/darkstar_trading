@@ -134,7 +134,7 @@ TEST(ItchReference, StockDirectoryRenders) {
               "etp_flag=N etp_leverage_factor=0 inverse_indicator=N");
 }
 
-// Every field differs from the others of its type, so a mix up between two of them shows
+// Every field differs from the others of its type, which shows a mix up between two of them
 constexpr std::array<unsigned char, 39> built_distinct_stock_directory{
     0x52, 0x09, 0x29, 0x00, 0x06, 0x0A, 0x46, 0xFC, 0x7C, 0x68, 0x00, 0x58,
     0x59, 0x5A, 0x57, 0x20, 0x20, 0x20, 0x20, 0x51, 0x44, 0x00, 0x00, 0x00,
@@ -762,7 +762,7 @@ TEST(ItchReference, CodesDefineExactlyTheSpecificationsValues) {
     EXPECT_EQ(defined_bytes<InterestFlag>(), "ABNS");
 }
 
-// Exact arrays rather than C strings, so a NUL inside a code reaches the check
+// Exact arrays rather than C strings let a NUL inside a code reach the check
 template <std::size_t N>
 std::array<char, N - 1> chars(const char (&text)[N]) {
     std::array<char, N - 1> out{};

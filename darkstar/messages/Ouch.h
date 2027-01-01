@@ -357,8 +357,8 @@ enum class RejectReason : std::uint16_t {  // NOLINT(performance-enum-size)
            value == RejectReason::invalid_aiq;
 }
 
-// The options a message carried. Nothing here sends any, and the venue refuses orders that do
-// The tags come first because a count in front of them slows every decode
+// The options a message carried. Nothing here sends any, and the venue refuses orders that do. The
+// tags come first because a count in front of them slows every decode
 struct OptionsSeen {
     // The first eight, in order
     std::array<std::uint8_t, 8> tags{};

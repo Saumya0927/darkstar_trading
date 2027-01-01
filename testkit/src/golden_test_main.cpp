@@ -1,4 +1,4 @@
-// A golden test: renders the compiled-in input and compares it with the compiled-in expected text.
+// A golden test: renders the compiled-in input and compares it with the compiled-in expected text
 #include "darkstar/testkit/Golden.h"
 #include "golden_expected.h"
 #include "golden_input.h"

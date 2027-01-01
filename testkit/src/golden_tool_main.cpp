@@ -1,4 +1,4 @@
-// Rewrites a golden test's expected file from its input. Run through scripts/update_golden.sh.
+// Rewrites a golden test's expected file from its input. Run through scripts/update_golden.sh
 #include <cstddef>
 #include <cstdio>
 #include <span>

@@ -45,7 +45,7 @@ struct RequestPacket {
 };
 
 // Where a walk over a packet's blocks stopped. When it is not whole, whatever the packet held from
-// next_sequence on is missing
+// next_sequence on is missing. A late packet can end before what a receiver already has
 struct Walk {
     std::uint64_t next_sequence = 0;
     bool whole = false;
@@ -63,6 +63,11 @@ public:
     // Heartbeats and end of session carry no messages whatever their count says
     [[nodiscard]] std::uint16_t message_count() const noexcept {
         return header_.count == end_of_session ? 0 : header_.count;
+    }
+
+    // One past the last message, or the next one to expect when the packet carries none
+    [[nodiscard]] std::uint64_t end_sequence() const noexcept {
+        return header_.sequence + message_count();
     }
 
     // Hands on each message that lies inside the packet and stops at the first that does not
@@ -115,8 +120,11 @@ public:
     // Writes nothing and returns false when the block does not fit or the count is full
     [[nodiscard]] bool add(std::span<const std::byte> message) noexcept;
 
-    // Writes the count and returns the packet to send
+    // Writes the count and returns the packet to send. Restart before adding to the next one
     [[nodiscard]] std::span<const std::byte> finish() noexcept;
+
+    // Starts the next packet over the one finish returned, numbered from where it ended
+    void restart() noexcept;
 
     [[nodiscard]] std::uint64_t next_sequence() const noexcept { return first_ + count_; }
 

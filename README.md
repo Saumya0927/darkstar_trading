@@ -4,6 +4,8 @@ darkstar_trading is a sequenced, fault tolerant, low latency trading system with
 
 Every use of time, the network and the disk goes through one seam, which exists in a real version and a simulated version. The simulated version runs every machine of the system inside one process from a single seed, so any run, faults included, can be replayed exactly.
 
+The machines speak the protocols Nasdaq uses: market data in ITCH 5.0 over MoldUDP64, and orders in OUCH 5.0 over SoupBinTCP. `darkstar/messages` reads and writes all four. Its tests decode a full Nasdaq trading day of 423,285,709 messages and its readers are fuzzed. Taking a market data message out of its packet and decoding it costs about 11 ns, and putting an order into its packet about 5 ns (`bench/log.md`).
+
 ## Building and testing
 
 The build needs clang 21 with libc++ and lld, CMake 4.2 and Ninja on Linux. Each configuration is a CMake preset:
@@ -32,7 +34,7 @@ ctest --preset debug
 | Folder | Holds |
 | :---- | :---- |
 | `cmake/` | Build helpers, compiler settings, pinned dependencies, the layer rules |
-| `scripts/` | The check script, the benchmark script, the layer check and the mutation tool |
+| `scripts/` | The check script, the benchmark script, the layer check, the mutation tool and the scripts that write golden test inputs |
 | `platform/` | The seam: shared types, the real version, the simulated version, and their tests |
 | `testkit/` | Test support: property tests, the benchmark harness, the seed runner |
 | `darkstar/` | One folder per component of the system |

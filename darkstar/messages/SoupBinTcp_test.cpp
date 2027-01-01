@@ -33,6 +33,14 @@ const LoginRequest login{
     .session = epoch7_thread1,
 };
 
+template <class Login>
+std::array<std::byte, Login::packet_bytes> encoded(const Login& value) {
+    std::array<std::byte, Login::packet_bytes> out;
+    out.fill(std::byte{0xFF});
+    encode(value, out);
+    return out;
+}
+
 // One whole packet's type and payload, as the reassembler hands them over
 SoupPacket packet_in(std::span<const std::byte> bytes) {
     EXPECT_EQ(read(bytes, layout::header::length), bytes.size() - layout::header::length.size);
@@ -78,7 +86,7 @@ TEST(SoupBinTcp, LoginRequestBytes) {
     std::vector<std::byte> expected = bytes_of(std::string_view("\x00\x2FL", 3));
     std::ranges::copy(bytes_of("darkstsecret    0000000701                  42"),
                       std::back_inserter(expected));
-    ASSERT_EQ(expected.size(), LoginRequest::bytes);
+    ASSERT_EQ(expected.size(), LoginRequest::packet_bytes);
     const auto bytes = encoded(login);
     EXPECT_TRUE(std::ranges::equal(bytes, expected));
     EXPECT_EQ(decode_login_request(packet_in(bytes)), login);
@@ -88,7 +96,7 @@ TEST(SoupBinTcp, LoginAcceptedBytes) {
     const LoginAccepted accepted{.next_sequence = largest, .session = epoch7_thread1};
     std::vector<std::byte> expected = bytes_of(std::string_view("\x00\x1F\x41", 3));
     std::ranges::copy(bytes_of("000000070118446744073709551615"), std::back_inserter(expected));
-    ASSERT_EQ(expected.size(), LoginAccepted::bytes);
+    ASSERT_EQ(expected.size(), LoginAccepted::packet_bytes);
     const auto bytes = encoded(accepted);
     EXPECT_TRUE(std::ranges::equal(bytes, expected));
     EXPECT_EQ(decode_login_accepted(packet_in(bytes)), accepted);
@@ -150,6 +158,17 @@ TEST(SoupBinTcp, StartPacketLeavesRoomForThePayload) {
     EXPECT_TRUE(std::ranges::equal(out, encoded_packet(SoupType::unsequenced, bytes_of("order"))));
 }
 
+// A send buffer fills up in ordinary use, and a packet that does not fit is refused whole
+TEST(SoupBinTcp, EncodeRefusesWhatDoesNotFit) {
+    std::array<std::byte, 8> out{};
+    const auto payload = bytes_of("order");
+    const SoupPacket packet{.type = SoupType::unsequenced, .payload = payload};
+    EXPECT_EQ(encode(packet, std::span(out).first(7)), 0U);
+    EXPECT_EQ(out, (std::array<std::byte, 8>{}));
+    EXPECT_EQ(encode(packet, {}), 0U);
+    EXPECT_EQ(encode(packet, out), 8U);
+}
+
 TEST(SoupBinTcp, LongestPayload) {
     const std::vector<std::byte> payload(max_payload, std::byte{7});
     const auto bytes = encoded_packet(SoupType::sequenced, payload);
@@ -161,17 +180,12 @@ TEST(SoupBinTcp, LongestPayload) {
     EXPECT_DEATH(static_cast<void>(
                      encode(SoupPacket{.type = SoupType::sequenced, .payload = too_long}, out)),
                  "assertion failed: well_formed");
-    const std::span<std::byte> one_short = std::span(out).first(header_bytes + max_payload - 1);
-    EXPECT_DEATH(static_cast<void>(
-                     encode(SoupPacket{.type = SoupType::sequenced, .payload = payload},
-                            one_short)),
-                 "assertion failed: bytes <= out");
 #endif
 }
 
 // Every type byte against every payload size up to one past the longest packet with a fixed size
 TEST(SoupBinTcp, WellFormedNeedsADefinedTypeAndItsSize) {
-    const std::array<std::byte, LoginRequest::bytes> payload{};
+    const std::array<std::byte, LoginRequest::packet_bytes> payload{};
     for (unsigned value = 0; value < 256; ++value) {
         const std::array<std::byte, 1> byte{std::byte{static_cast<unsigned char>(value)}};
         const SoupType type = read(byte, Code<SoupType, 0>{});

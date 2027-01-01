@@ -98,10 +98,32 @@ struct SoupPacket {
     std::span<const std::byte> payload;
 };
 
-// True for a defined type whose payload has the size that type needs
-[[nodiscard]] bool well_formed(const SoupPacket& packet) noexcept;
+// True for a defined type whose payload has the size that type needs. Inline, it costs nothing once
+// a caller has looked at the type
+[[nodiscard]] constexpr bool well_formed(const SoupPacket& packet) noexcept {
+    const std::size_t size = packet.payload.size();
+    switch (packet.type) {
+    case SoupType::debug:
+    case SoupType::sequenced:
+    case SoupType::unsequenced:
+        return size <= max_payload;
+    case SoupType::login_request:
+        return size == layout::login_request::bytes;
+    case SoupType::login_accepted:
+        return size == layout::login_accepted::bytes;
+    case SoupType::login_rejected:
+        return size == layout::login_rejected::bytes;
+    case SoupType::server_heartbeat:
+    case SoupType::client_heartbeat:
+    case SoupType::end_of_session:
+    case SoupType::logout_request:
+        return size == 0;
+    }
+    return false;
+}
 
-// Copies the payload in and returns the bytes written. The packet must be well formed and fit out
+// Copies the payload in and returns the bytes written, or 0 having written nothing when out is too
+// small. The packet must be well formed
 [[nodiscard]] std::size_t encode(const SoupPacket& packet, std::span<std::byte> out) noexcept;
 
 // Writes a packet's header and returns where its payload goes, to encode a message in place
@@ -115,10 +137,10 @@ template <std::size_t Bytes>
     return out.template subspan<header_bytes>();
 }
 
-// In each login struct bytes is the whole packet with its header
+// packet_bytes counts the header too, unlike bytes in the other protocols
 struct LoginRequest {
     static constexpr SoupType type = SoupType::login_request;
-    static constexpr std::size_t bytes = header_bytes + layout::login_request::bytes;
+    static constexpr std::size_t packet_bytes = header_bytes + layout::login_request::bytes;
     std::uint64_t next_sequence{};
     Username username{};
     Password password{};
@@ -128,7 +150,7 @@ struct LoginRequest {
 
 struct LoginAccepted {
     static constexpr SoupType type = SoupType::login_accepted;
-    static constexpr std::size_t bytes = header_bytes + layout::login_accepted::bytes;
+    static constexpr std::size_t packet_bytes = header_bytes + layout::login_accepted::bytes;
     std::uint64_t next_sequence{};
     SessionName session{};
     bool operator==(const LoginAccepted&) const = default;
@@ -136,7 +158,7 @@ struct LoginAccepted {
 
 struct LoginRejected {
     static constexpr SoupType type = SoupType::login_rejected;
-    static constexpr std::size_t bytes = header_bytes + layout::login_rejected::bytes;
+    static constexpr std::size_t packet_bytes = header_bytes + layout::login_rejected::bytes;
     LoginRejectReason reason{};
     bool operator==(const LoginRejected&) const = default;
 };
@@ -146,8 +168,11 @@ struct LoginRejected {
 [[nodiscard]] std::optional<LoginAccepted> decode_login_accepted(const SoupPacket& packet) noexcept;
 [[nodiscard]] std::optional<LoginRejected> decode_login_rejected(const SoupPacket& packet) noexcept;
 
-void encode(const LoginRequest& value, std::span<std::byte, LoginRequest::bytes> out) noexcept;
-void encode(const LoginAccepted& value, std::span<std::byte, LoginAccepted::bytes> out) noexcept;
-void encode(const LoginRejected& value, std::span<std::byte, LoginRejected::bytes> out) noexcept;
+void encode(const LoginRequest& value,
+            std::span<std::byte, LoginRequest::packet_bytes> out) noexcept;
+void encode(const LoginAccepted& value,
+            std::span<std::byte, LoginAccepted::packet_bytes> out) noexcept;
+void encode(const LoginRejected& value,
+            std::span<std::byte, LoginRejected::packet_bytes> out) noexcept;
 
 }  // namespace darkstar::messages::soup

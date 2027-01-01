@@ -206,6 +206,34 @@ TEST(MoldUdp64, WideNumbersSurvive) {
     EXPECT_EQ(read_all(packer.finish()), expected);
 }
 
+// A receiver compares the end with what it expects next to drop a packet it already has
+TEST(MoldUdp64, EndSequenceIsOnePastTheLastMessage) {
+    const auto end_of = [](std::span<const std::byte> bytes) {
+        return DownstreamPacket::read(bytes).transform(
+            [](const DownstreamPacket& packet) { return packet.end_sequence(); });
+    };
+    EXPECT_EQ(end_of(two), std::optional<std::uint64_t>{3});
+    EXPECT_EQ(end_of(header_only(heartbeat)), std::optional<std::uint64_t>{7});
+    EXPECT_EQ(end_of(header_only(end_of_session)), std::optional<std::uint64_t>{7});
+}
+
+TEST(MoldUdp64, PackerRestartsInTheSameBuffer) {
+    std::array<std::byte, 64> buffer{};
+    Packer packer(buffer, darkstar01, 5);
+    const std::vector<std::byte> first(30, std::byte{1});
+    const std::vector<std::byte> second(3, std::byte{2});
+    EXPECT_TRUE(packer.add(first));
+    EXPECT_FALSE(packer.add(first));
+    EXPECT_EQ(packer.finish().size(), 52U);
+    packer.restart();
+    EXPECT_EQ(packer.next_sequence(), 6U);
+    EXPECT_TRUE(packer.add(second));
+    const Read expected{.header = {.sequence = 6, .count = 1, .session = darkstar01},
+                        .messages = {{6, second}},
+                        .walk = {.next_sequence = 7, .whole = true}};
+    EXPECT_EQ(read_all(packer.finish()), expected);
+}
+
 TEST(MoldUdp64, PackerWithNoMessagesMakesAHeartbeat) {
     std::array<std::byte, 64> buffer{};
     buffer.fill(std::byte{0xFF});

@@ -8,9 +8,8 @@ namespace {
 
 constexpr BigEndian<std::uint16_t, 0> appendage_length;
 
-// Reads an appendage length and the options that must fill the rest. Each option is a length that
-// counts what follows it, a tag and a value. Kept out of line to leave the decoders small enough
-// to inline
+// Each option is a length that counts what follows it, a tag and a value. Out of line to leave the
+// decoders small enough to inline
 [[gnu::noinline]] std::optional<OptionsSeen> walk_options(
     std::span<const std::byte> rest) noexcept {
     constexpr BigEndian<std::uint8_t, 0> option_length;

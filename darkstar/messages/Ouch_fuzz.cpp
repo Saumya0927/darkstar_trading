@@ -1,5 +1,5 @@
 // In each direction dispatch must handle an input exactly when its type, size and options are
-// right, and a message in the form this system sends must encode back to its bytes
+// right, and every message it decodes must encode back to its bytes, options aside
 #include "darkstar/messages/Ouch.h"
 #include "darkstar/messages/Text.h"
 
@@ -61,6 +61,7 @@ std::optional<std::vector<std::uint8_t>> tags_in(Bytes rest) {
 struct Expected {
     Dispatch result = Dispatch::bad_size;
     std::vector<std::uint8_t> tags;
+    std::size_t fixed = 0;
 };
 
 Expected expect(Bytes input, std::span<const Kind> kinds) {
@@ -69,22 +70,24 @@ Expected expect(Bytes input, std::span<const Kind> kinds) {
     }
     const auto kind = std::ranges::find(kinds, static_cast<char>(input[0]), &Kind::type);
     if (kind == kinds.end()) {
-        return {.result = Dispatch::unknown_type, .tags = {}};
+        return {.result = Dispatch::unknown_type, .tags = {}, .fixed = 0};
     }
     const bool bare = input.size() == kind->fixed && kind->appendage != Appendage::always;
     if (bare) {
-        return {.result = Dispatch::handled, .tags = {}};
+        return {.result = Dispatch::handled, .tags = {}, .fixed = kind->fixed};
     }
     if (input.size() < kind->fixed || kind->appendage == Appendage::none) {
         return {};
     }
     const auto tags = tags_in(input.subspan(kind->fixed));
-    return tags ? Expected{.result = Dispatch::handled, .tags = *tags} : Expected{};
+    return tags ? Expected{.result = Dispatch::handled, .tags = *tags, .fixed = kind->fixed}
+                : Expected{};
 }
 
 struct Checks {
     Bytes input;
     const std::vector<std::uint8_t>& tags;
+    std::size_t fixed;
     bool agrees = true;
 
     template <class Message>
@@ -100,19 +103,23 @@ struct Checks {
         agrees = agrees && length != 0 &&
                  std::ranges::all_of(std::span(line).first(length),
                                      [](char c) { return c >= ' ' && c <= '~'; });
-        if (input.size() == Message::bytes) {
-            std::array<std::byte, Message::bytes> again;
-            again.fill(std::byte{0xFF});
-            encode(message, again);
-            agrees = agrees && std::ranges::equal(again, input);
+        // Without its options the message must encode to its bytes, up to where they began
+        Message bare = message;
+        if constexpr (requires { bare.options; }) {
+            bare.options = {};
         }
+        std::array<std::byte, Message::bytes> again;
+        again.fill(std::byte{0xFF});
+        encode(bare, again);
+        const std::size_t own = input.size() == Message::bytes ? Message::bytes : fixed;
+        agrees = agrees && std::ranges::equal(Bytes(again).first(own), input.first(own));
     }
 };
 
 template <class Dispatcher>
 bool agrees(Bytes input, std::span<const Kind> kinds, Dispatcher dispatch) {
     const Expected expected = expect(input, kinds);
-    Checks checks{.input = input, .tags = expected.tags};
+    Checks checks{.input = input, .tags = expected.tags, .fixed = expected.fixed};
     return dispatch(input, checks) == expected.result && checks.agrees;
 }
 
