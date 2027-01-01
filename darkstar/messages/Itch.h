@@ -175,17 +175,6 @@ enum class FinancialStatus : char {
     return false;
 }
 
-enum class YesNo : char { yes = 'Y', no = 'N' };
-
-[[nodiscard]] constexpr bool is_defined(YesNo value) noexcept {
-    switch (value) {
-    case YesNo::yes:
-    case YesNo::no:
-        return true;
-    }
-    return false;
-}
-
 // A yes or no that some issues leave blank
 enum class YesNoOrBlank : char { yes = 'Y', no = 'N', not_available = ' ' };
 

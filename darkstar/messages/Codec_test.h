@@ -37,6 +37,9 @@ using messages::PrintTo;
 namespace soup {
 using messages::PrintTo;
 }
+namespace ouch {
+using messages::PrintTo;
+}
 
 }  // namespace darkstar::messages
 
@@ -57,9 +60,11 @@ std::string rendered(const T& value) {
     return std::string(line.data(), render(value, line));
 }
 
+// Starts from bytes that are not zero to show any the encoder leaves out
 template <class T>
 std::array<std::byte, T::bytes> encoded(const T& value) {
-    std::array<std::byte, T::bytes> out{};
+    std::array<std::byte, T::bytes> out;
+    out.fill(std::byte{0xFF});
     encode(value, out);
     return out;
 }
@@ -72,14 +77,15 @@ bool round_trips(const T& value, Decode decode) {
     return decode(encoded(value)) == value;
 }
 
-// A decoder returns nothing for one byte short, one long, empty, or a type byte no message uses
+// A decoder returns nothing for any shorter size, one byte more, or a type byte no message uses
 template <std::size_t N, class Decode>
 void expect_rejects(const std::array<std::byte, N>& message, Decode decode) {
-    EXPECT_FALSE(decode(std::span(message).first(N - 1)).has_value());
+    for (std::size_t size = 0; size < N; ++size) {
+        EXPECT_FALSE(decode(std::span(message).first(size)).has_value()) << size;
+    }
     std::array<std::byte, N + 1> longer{};
     std::ranges::copy(message, longer.begin());
     EXPECT_FALSE(decode(longer).has_value());
-    EXPECT_FALSE(decode(std::span<const std::byte>{}).has_value());
     auto no_type = message;
     no_type[0] = std::byte{'Z'};
     EXPECT_FALSE(decode(no_type).has_value());
@@ -110,11 +116,13 @@ inline DayNanos time48(testkit::Source& s) { return DayNanos{s.draw(1ULL << 48)}
 inline Price price4(testkit::Source& s) {
     return Price{static_cast<std::int64_t>(s.draw(1ULL << 32))};
 }
+inline DayNanos time64(testkit::Source& s) { return DayNanos{s.draw(0)}; }
+inline Price price64(testkit::Source& s) { return Price{static_cast<std::int64_t>(s.draw(0))}; }
 inline Price8 price8(testkit::Source& s) { return Price8{static_cast<std::int64_t>(s.draw(0))}; }
 
 template <class E>
 E code(testkit::Source& s) {
-    return static_cast<E>(static_cast<char>(s.draw(256)));
+    return static_cast<E>(static_cast<std::underlying_type_t<E>>(s.draw(1ULL << (8 * sizeof(E)))));
 }
 
 template <std::size_t N>

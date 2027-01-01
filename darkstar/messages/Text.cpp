@@ -1,5 +1,6 @@
 #include "darkstar/messages/Text.h"
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <concepts>
@@ -24,6 +25,20 @@ public:
         }
         std::memcpy(out_.data() + used_, s.data(), s.size());
         used_ += s.size();
+    }
+
+    template <std::integral I>
+    void number(I value) noexcept {
+        if (!fits_) {
+            return;
+        }
+        char* const last = out_.data() + out_.size();
+        const auto [end, error] = std::to_chars(out_.data() + used_, last, value);
+        if (error != std::errc{}) {
+            fits_ = false;
+            return;
+        }
+        used_ = static_cast<std::size_t>(end - out_.data());
     }
 
     template <std::integral I>
@@ -80,20 +95,6 @@ private:
         constexpr std::string_view digits = "0123456789ABCDEF";
         const std::array<char, 4> escaped{'\\', 'x', digits[byte >> 4], digits[byte & 0xF]};
         text(std::string_view(escaped.data(), escaped.size()));
-    }
-
-    template <std::integral I>
-    void number(I value) noexcept {
-        if (!fits_) {
-            return;
-        }
-        char* const last = out_.data() + out_.size();
-        const auto [end, error] = std::to_chars(out_.data() + used_, last, value);
-        if (error != std::errc{}) {
-            fits_ = false;
-            return;
-        }
-        used_ = static_cast<std::size_t>(end - out_.data());
     }
 
     std::span<char> out_;
@@ -391,3 +392,174 @@ std::size_t render(const LoginRejected& value, std::span<char> out) noexcept {
 }
 
 }  // namespace darkstar::messages::soup
+
+namespace darkstar::messages::ouch {
+namespace {
+
+// The count, then the tags the decoder kept
+void options(Line& line, const OptionsSeen& seen) noexcept {
+    line.field("options", seen.count);
+    std::string_view separator = " tags=";
+    for (std::size_t i = 0; i < std::min<std::size_t>(seen.count, seen.tags.size()); ++i) {
+        line.text(separator);
+        line.number(seen.tags[i]);
+        separator = ",";
+    }
+}
+
+}  // namespace
+
+std::size_t render(const EnterOrder& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("EnterOrder");
+    line.field("user_ref_num", value.user_ref_num);
+    line.field("side", value.side);
+    line.field("quantity", value.quantity);
+    line.field("symbol", value.symbol);
+    line.field("price", value.price);
+    line.field("time_in_force", value.time_in_force);
+    line.field("display", value.display);
+    line.field("capacity", value.capacity);
+    line.field("intermarket_sweep_eligibility", value.intermarket_sweep_eligibility);
+    line.field("cross_type", value.cross_type);
+    line.field("cl_ord_id", value.cl_ord_id);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const ReplaceOrderRequest& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("ReplaceOrderRequest");
+    line.field("orig_user_ref_num", value.orig_user_ref_num);
+    line.field("user_ref_num", value.user_ref_num);
+    line.field("quantity", value.quantity);
+    line.field("price", value.price);
+    line.field("time_in_force", value.time_in_force);
+    line.field("display", value.display);
+    line.field("intermarket_sweep_eligibility", value.intermarket_sweep_eligibility);
+    line.field("cl_ord_id", value.cl_ord_id);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const CancelOrderRequest& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("CancelOrderRequest");
+    line.field("user_ref_num", value.user_ref_num);
+    line.field("quantity", value.quantity);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const AccountQueryRequest& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("AccountQueryRequest");
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const SystemEvent& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("SystemEvent");
+    line.field("time", value.time);
+    line.field("event_code", value.event_code);
+    return line.length();
+}
+
+std::size_t render(const OrderAccepted& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("OrderAccepted");
+    line.field("time", value.time);
+    line.field("user_ref_num", value.user_ref_num);
+    line.field("side", value.side);
+    line.field("quantity", value.quantity);
+    line.field("symbol", value.symbol);
+    line.field("price", value.price);
+    line.field("time_in_force", value.time_in_force);
+    line.field("display", value.display);
+    line.field("ref", value.ref);
+    line.field("capacity", value.capacity);
+    line.field("intermarket_sweep_eligibility", value.intermarket_sweep_eligibility);
+    line.field("cross_type", value.cross_type);
+    line.field("order_state", value.order_state);
+    line.field("cl_ord_id", value.cl_ord_id);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const OrderReplaced& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("OrderReplaced");
+    line.field("time", value.time);
+    line.field("orig_user_ref_num", value.orig_user_ref_num);
+    line.field("user_ref_num", value.user_ref_num);
+    line.field("side", value.side);
+    line.field("quantity", value.quantity);
+    line.field("symbol", value.symbol);
+    line.field("price", value.price);
+    line.field("time_in_force", value.time_in_force);
+    line.field("display", value.display);
+    line.field("ref", value.ref);
+    line.field("capacity", value.capacity);
+    line.field("intermarket_sweep_eligibility", value.intermarket_sweep_eligibility);
+    line.field("cross_type", value.cross_type);
+    line.field("order_state", value.order_state);
+    line.field("cl_ord_id", value.cl_ord_id);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const OrderCanceled& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("OrderCanceled");
+    line.field("time", value.time);
+    line.field("user_ref_num", value.user_ref_num);
+    line.field("quantity", value.quantity);
+    line.field("reason", value.reason);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const OrderExecuted& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("OrderExecuted");
+    line.field("time", value.time);
+    line.field("user_ref_num", value.user_ref_num);
+    line.field("quantity", value.quantity);
+    line.field("price", value.price);
+    line.field("liquidity_flag", value.liquidity_flag);
+    line.field("match", value.match);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const Rejected& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("Rejected");
+    line.field("time", value.time);
+    line.field("user_ref_num", value.user_ref_num);
+    line.field("reason", value.reason);
+    line.field("cl_ord_id", value.cl_ord_id);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const CancelReject& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("CancelReject");
+    line.field("time", value.time);
+    line.field("user_ref_num", value.user_ref_num);
+    options(line, value.options);
+    return line.length();
+}
+
+std::size_t render(const AccountQueryResponse& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("AccountQueryResponse");
+    line.field("time", value.time);
+    line.field("next_user_ref_num", value.next_user_ref_num);
+    options(line, value.options);
+    return line.length();
+}
+
+}  // namespace darkstar::messages::ouch

@@ -36,6 +36,7 @@ jobs:
             python3 -m unittest scripts/test_check_layers.py scripts/test_mutate.py
           python3 -I scripts/itch_cut.py --self-test
           python3 -I scripts/mold_pack.py --self-test
+          scripts/check_golden_inputs.sh
       - name: Layer check
         run: |
           cmake --preset relassert-sim > /dev/null

@@ -29,4 +29,15 @@ using Mpid = std::array<char, 4>;
 using ClOrdId = std::array<char, 14>;
 using SessionName = std::array<char, 10>;
 
+enum class YesNo : char { yes = 'Y', no = 'N' };
+
+[[nodiscard]] constexpr bool is_defined(YesNo value) noexcept {
+    switch (value) {
+    case YesNo::yes:
+    case YesNo::no:
+        return true;
+    }
+    return false;
+}
+
 }  // namespace darkstar::messages

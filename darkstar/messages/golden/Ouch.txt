@@ -1,0 +1,24 @@
+EnterOrder user_ref_num=31 side=B quantity=100 symbol="AAPL    " price=3235000 time_in_force=0 display=Y capacity=P intermarket_sweep_eligibility=N cross_type=N cl_ord_id="0000000701    " options=0
+EnterOrder user_ref_num=32 side=T quantity=999999 symbol="MSFT    " price=1999999900 time_in_force=6 display=A capacity=R intermarket_sweep_eligibility=Y cross_type=C cl_ord_id="1234567890    " options=3 tags=3,12,15
+ReplaceOrderRequest orig_user_ref_num=31 user_ref_num=33 quantity=250 price=3234900 time_in_force=0 display=Y intermarket_sweep_eligibility=N cl_ord_id="0000000701    " options=0
+ReplaceOrderRequest orig_user_ref_num=32 user_ref_num=34 quantity=1 price=2147483647 time_in_force=3 display=N intermarket_sweep_eligibility=Y cl_ord_id="1234567890    " options=1 tags=28
+CancelOrderRequest user_ref_num=33 quantity=0 options=0
+CancelOrderRequest user_ref_num=34 quantity=50 options=1 tags=28
+AccountQueryRequest options=0
+AccountQueryRequest options=1 tags=28
+SystemEvent time=14400000000000 event_code=S
+SystemEvent time=72000000000000 event_code=E
+OrderAccepted time=36000000031800 user_ref_num=31 side=B quantity=100 symbol="AAPL    " price=3235000 time_in_force=0 display=Y ref=7001 capacity=P intermarket_sweep_eligibility=N cross_type=N order_state=L cl_ord_id="0000000701    " options=0
+OrderAccepted time=36000000031801 user_ref_num=32 side=E quantity=999999 symbol="MSFT    " price=1999999900 time_in_force=5 display=Z ref=7002 capacity=O intermarket_sweep_eligibility=Y cross_type=H order_state=D cl_ord_id="1234567890    " options=9 tags=3,28,28,28,28,28,28,28
+OrderReplaced time=36000000031802 orig_user_ref_num=31 user_ref_num=33 side=B quantity=150 symbol="AAPL    " price=3234900 time_in_force=0 display=Y ref=7003 capacity=P intermarket_sweep_eligibility=N cross_type=N order_state=L cl_ord_id="0000000701    " options=0
+OrderReplaced time=36000000031803 orig_user_ref_num=32 user_ref_num=34 side=S quantity=1 symbol="MSFT    " price=1 time_in_force=E display=N ref=7004 capacity=A intermarket_sweep_eligibility=Y cross_type=O order_state=D cl_ord_id="1234567890    " options=1 tags=12
+OrderCanceled time=36000000031804 user_ref_num=33 quantity=90 reason=U options=0
+OrderCanceled time=36000000031805 user_ref_num=34 quantity=1 reason=e options=1 tags=28
+OrderExecuted time=36000000031806 user_ref_num=33 quantity=60 price=3234900 liquidity_flag=R match=9001 options=0
+OrderExecuted time=36000000031807 user_ref_num=34 quantity=1 price=2 liquidity_flag=7 match=9002 options=1 tags=28
+Rejected time=36000000031808 user_ref_num=35 reason=29 cl_ord_id="0000000701    " options=0
+Rejected time=36000000031809 user_ref_num=36 reason=64 cl_ord_id="1234567890    " options=1 tags=28
+CancelReject time=36000000031810 user_ref_num=37 options=0
+CancelReject time=36000000031811 user_ref_num=38 options=1 tags=28
+AccountQueryResponse time=36000000031812 next_user_ref_num=39 options=0
+AccountQueryResponse time=36000000031813 next_user_ref_num=40 options=1 tags=28

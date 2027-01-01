@@ -2,6 +2,7 @@
 
 #include "darkstar/messages/Itch.h"
 #include "darkstar/messages/MoldUdp64.h"
+#include "darkstar/messages/Ouch.h"
 #include "darkstar/messages/SoupBinTcp.h"
 
 #include <cstddef>
@@ -64,3 +65,20 @@ namespace darkstar::messages::soup {
 [[nodiscard]] std::size_t render(const LoginRejected& value, std::span<char> out) noexcept;
 
 }  // namespace darkstar::messages::soup
+
+namespace darkstar::messages::ouch {
+
+[[nodiscard]] std::size_t render(const EnterOrder& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const ReplaceOrderRequest& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const CancelOrderRequest& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const AccountQueryRequest& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const SystemEvent& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const OrderAccepted& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const OrderReplaced& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const OrderCanceled& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const OrderExecuted& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const Rejected& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const CancelReject& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const AccountQueryResponse& value, std::span<char> out) noexcept;
+
+}  // namespace darkstar::messages::ouch

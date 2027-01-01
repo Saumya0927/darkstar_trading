@@ -42,6 +42,9 @@ python3 -m unittest scripts/test_check_layers.py scripts/test_mutate.py
 python3 -I scripts/itch_cut.py --self-test
 python3 -I scripts/mold_pack.py --self-test
 
+step "golden inputs are what their scripts write"
+scripts/check_golden_inputs.sh
+
 step "layer check"
 # Nothing links the engine, so build it here for the hidden state check.
 cmake --build --preset relassert-sim --target dhft
