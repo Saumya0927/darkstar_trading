@@ -34,7 +34,8 @@ std::string hex(std::span<const std::byte> bytes) {
 // Encoding what was decoded must give the stream's own bytes
 template <class Login>
 std::string login_line(const Login& login, std::span<const std::byte> bytes) {
-    std::array<std::byte, Login::bytes> again{};
+    std::array<std::byte, Login::bytes> again;
+    again.fill(std::byte{0xFF});
     encode(login, again);
     return line_of(login) + (std::ranges::equal(again, bytes) ? "" : " encodes differently");
 }
@@ -52,16 +53,18 @@ std::string packet_line(const soup::SoupPacket& packet, std::span<const std::byt
     if (const auto rejected = soup::decode_login_rejected(packet)) {
         return login_line(*rejected, bytes);
     }
-    std::array<std::byte, soup::header_bytes + soup::max_payload> again{};
+    std::array<std::byte, soup::header_bytes + soup::max_payload> again;
+    again.fill(std::byte{0xFF});
     const std::size_t size = soup::encode(packet, again);
     std::string line = line_of(packet);
     if (!packet.payload.empty()) {
         line += " payload=" + hex(packet.payload);
     }
-    return line + (std::ranges::equal(std::span(again).first(size), bytes) ? "" : " encodes differently");
+    const bool same = std::ranges::equal(std::span(again).first(size), bytes);
+    return line + (same ? "" : " encodes differently");
 }
 
-// Seven bytes is shorter than all but the empty packets, so most arrive in pieces
+// Seven bytes is shorter than all but the empty packets, which makes most arrive in pieces
 constexpr std::size_t read_size = 7;
 
 }  // namespace

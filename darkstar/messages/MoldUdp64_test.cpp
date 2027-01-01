@@ -15,6 +15,7 @@
 #include <optional>
 #include <span>
 #include <tuple>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -40,11 +41,11 @@ const auto two = from<75>({
 
 using Numbered = std::vector<std::pair<std::uint64_t, std::vector<std::byte>>>;
 
-// A packet's header, every message it yields and how the walk ended, or nothing when read refuses it
+// A packet's header, every message it yields and where the walk stopped, or nothing if refused
 struct Read {
     DownstreamHeader header;
     Numbered messages;
-    Walk walk = Walk::whole;
+    Walk walk;
     bool operator==(const Read&) const = default;
 };
 
@@ -53,15 +54,16 @@ std::optional<Read> read_all(std::span<const std::byte> bytes) {
     if (!packet) {
         return std::nullopt;
     }
-    Read out{.header = packet->header(), .messages = {}};
-    out.walk = packet->for_each_message([&](std::uint64_t sequence, std::span<const std::byte> message) {
+    Read out{.header = packet->header(), .messages = {}, .walk = {}};
+    out.walk = packet->for_each_message([&](std::uint64_t sequence,
+                                            std::span<const std::byte> message) {
         out.messages.emplace_back(sequence, std::vector<std::byte>(message.begin(), message.end()));
     });
     return out;
 }
 
-// Stands in for a packet read refused, so a test expecting a whole walk fails on it
-const Read not_read{.header = {}, .messages = {}, .walk = Walk::malformed};
+// Stands in for a packet read refused. Its walk is not whole so a test expecting one fails
+const Read not_read{.header = {}, .messages = {}, .walk = {}};
 
 std::optional<std::uint16_t> count_of(std::span<const std::byte> bytes) {
     return DownstreamPacket::read(bytes).transform(
@@ -82,6 +84,7 @@ TEST(MoldUdp64, ReadsPacketOfTwo) {
         .header = {.sequence = 1, .count = 2, .session = darkstar01},
         .messages = {{1, bytes_of(std::span(two).subspan(22, 12))},
                      {2, bytes_of(std::span(two).subspan(36, 39))}},
+        .walk = {.next_sequence = 3, .whole = true},
     };
     EXPECT_EQ(read_all(two), expected);
     EXPECT_EQ(count_of(two), std::optional<std::uint16_t>{2});
@@ -96,7 +99,8 @@ TEST(MoldUdp64, HeaderEncodesExactly) {
 TEST(MoldUdp64, HeartbeatAndEndOfSession) {
     for (const std::uint16_t count : {heartbeat, end_of_session}) {
         const Read expected{.header = {.sequence = 7, .count = count, .session = darkstar01},
-                            .messages = {}};
+                            .messages = {},
+                            .walk = {.next_sequence = 7, .whole = true}};
         EXPECT_EQ(read_all(header_only(count)), expected);
         EXPECT_EQ(count_of(header_only(count)), std::optional<std::uint16_t>{0}) << count;
         std::array<std::byte, header_bytes + 1> longer{};
@@ -117,7 +121,8 @@ TEST(MoldUdp64, MalformedStopsAtFirstBadBlock) {
                         {2, bytes_of(std::span(two).subspan(36, 39))}};
     const auto expect = [](std::span<const std::byte> bytes, const DownstreamHeader& h,
                            const Numbered& delivered) {
-        EXPECT_EQ(read_all(bytes), (Read{.header = h, .messages = delivered, .walk = Walk::malformed}));
+        const Walk stopped{.next_sequence = 1 + delivered.size(), .whole = false};
+        EXPECT_EQ(read_all(bytes), (Read{.header = h, .messages = delivered, .walk = stopped}));
     };
     // The second block runs one byte past the end
     expect(std::span(two).first(74), header, first_only);
@@ -147,7 +152,8 @@ TEST(MoldUdp64, ZeroLengthBlockIsDelivered) {
     std::array<std::byte, header_bytes + 2> packet{};
     std::ranges::copy(header_only(1), packet.begin());
     const Read expected{.header = {.sequence = 7, .count = 1, .session = darkstar01},
-                        .messages = {{7, {}}}};
+                        .messages = {{7, {}}},
+                        .walk = {.next_sequence = 8, .whole = true}};
     EXPECT_EQ(read_all(packet), expected);
 }
 
@@ -166,7 +172,8 @@ TEST(MoldUdp64, PackerExactFit) {
     EXPECT_EQ(sent.size(), buffer.size());
     const std::vector<std::byte> eight = bytes_of(message);
     const Read expected{.header = {.sequence = 5, .count = 2, .session = darkstar01},
-                        .messages = {{5, eight}, {6, eight}}};
+                        .messages = {{5, eight}, {6, eight}},
+                        .walk = {.next_sequence = 7, .whole = true}};
     EXPECT_EQ(read_all(sent), expected);
 }
 
@@ -185,6 +192,55 @@ TEST(MoldUdp64, PackerRefusalWritesNothing) {
     EXPECT_EQ(packer.next_sequence(), 8U);
 }
 
+// Every byte of the sequence number differs and the length needs both of its bytes
+TEST(MoldUdp64, WideNumbersSurvive) {
+    constexpr std::uint64_t wide = 0x0102'0304'0506'0708;
+    std::array<std::byte, 1'400> buffer{};
+    Packer packer(buffer, darkstar01, wide);
+    const std::vector<std::byte> message(300, std::byte{9});
+    EXPECT_TRUE(packer.add(message));
+    EXPECT_EQ(packer.next_sequence(), wide + 1);
+    const Read expected{.header = {.sequence = wide, .count = 1, .session = darkstar01},
+                        .messages = {{wide, message}},
+                        .walk = {.next_sequence = wide + 1, .whole = true}};
+    EXPECT_EQ(read_all(packer.finish()), expected);
+}
+
+TEST(MoldUdp64, PackerWithNoMessagesMakesAHeartbeat) {
+    std::array<std::byte, 64> buffer{};
+    buffer.fill(std::byte{0xFF});
+    Packer packer(buffer, darkstar01, 7);
+    EXPECT_TRUE(std::ranges::equal(packer.finish(), header_only(heartbeat)));
+}
+
+#ifdef DARKSTAR_ASSERTIONS
+TEST(MoldUdp64, PackerMisuseAsserts) {
+    std::vector<std::byte> buffer(100'000);
+    EXPECT_DEATH(Packer(std::span(buffer).first(21), darkstar01, 1),
+                 "assertion failed: buffer\\.size\\(\\) >= ");
+    Packer small(std::span(buffer).first(40), darkstar01, 1);
+    EXPECT_DEATH(static_cast<void>(small.add(std::span(buffer).first(19))),
+                 "assertion failed: message\\.size\\(\\) <= buffer_");
+    // It fits the buffer but not its own 2 byte length
+    Packer large(buffer, darkstar01, 1);
+    EXPECT_DEATH(static_cast<void>(large.add(std::span(buffer).first(65'536))),
+                 "assertion failed: message\\.size\\(\\) <= longest_message");
+}
+#endif
+
+// A walk may not throw when its callback cannot, and takes only callbacks it can call
+template <class F>
+concept Walkable = requires(const DownstreamPacket& packet, F f) { packet.for_each_message(f); };
+using Callback = void (*)(std::uint64_t, std::span<const std::byte>);
+using QuietCallback = void (*)(std::uint64_t, std::span<const std::byte>) noexcept;
+static_assert(noexcept(std::declval<const DownstreamPacket&>().for_each_message(
+    std::declval<QuietCallback&>())));
+static_assert(!noexcept(std::declval<const DownstreamPacket&>().for_each_message(
+    std::declval<Callback&>())));
+static_assert(Walkable<Callback> && !Walkable<void (*)(std::span<const std::byte>)>);
+static_assert(!std::is_copy_constructible_v<Packer> && !std::is_copy_assignable_v<Packer>);
+static_assert(plain<DownstreamHeader, RequestPacket>);
+
 TEST(MoldUdp64, PackerNeverWritesEndOfSessionCount) {
     std::vector<std::byte> buffer(header_bytes + 2 * std::size_t{end_of_session});
     Packer packer(buffer, darkstar01, 1);
@@ -195,7 +251,7 @@ TEST(MoldUdp64, PackerNeverWritesEndOfSessionCount) {
     const auto got = read_all(packer.finish()).value_or(not_read);
     EXPECT_EQ(got.header.count, end_of_session - 1);
     EXPECT_EQ(got.messages.size(), std::size_t{end_of_session} - 1);
-    EXPECT_EQ(got.walk, Walk::whole);
+    EXPECT_TRUE(got.walk.whole);
 }
 
 TEST(MoldUdp64, PackerRoundTrip) {
@@ -215,7 +271,8 @@ TEST(MoldUdp64, PackerRoundTrip) {
         }
         next = packer.next_sequence();
         const Read packet = read_all(packer.finish()).value_or(not_read);
-        ASSERT_EQ(packet.walk, Walk::whole);
+        ASSERT_TRUE(packet.walk.whole);
+        ASSERT_EQ(packet.walk.next_sequence, next);
         std::ranges::copy(packet.messages, std::back_inserter(got));
     }
     ASSERT_EQ(got.size(), sent.size());
@@ -249,7 +306,7 @@ DARKSTAR_PROPERTY(MoldUdp64, PackedMessagesReadBack,
         const bool closed_early =
             i < sent.size() && packet.size() + block_length.size + sent[i].size() <= buffer.size();
         const Read read = read_all(packet).value_or(not_read);
-        if (closed_early || read.walk != Walk::whole) {
+        if (closed_early || !read.walk.whole) {
             return false;
         }
         std::ranges::copy(read.messages, std::back_inserter(got));
@@ -266,7 +323,8 @@ DARKSTAR_PROPERTY(MoldUdp64, PackedMessagesReadBack,
 });
 
 TEST(MoldUdp64, RequestRoundTrips) {
-    const RequestPacket request{.sequence = 0x0102030405060708, .count = 0x090A, .session = darkstar01};
+    const RequestPacket request{.sequence = 0x0102030405060708, .count = 0x090A,
+                                .session = darkstar01};
     std::array<std::byte, header_bytes> bytes{};
     encode(request, bytes);
     EXPECT_EQ(bytes, from<20>({0x44, 0x41, 0x52, 0x4B, 0x53, 0x54, 0x41, 0x52, 0x30, 0x31, 0x01,

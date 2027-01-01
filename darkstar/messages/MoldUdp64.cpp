@@ -58,6 +58,7 @@ Packer::Packer(std::span<std::byte> buffer, const SessionName& session,
 
 bool Packer::add(std::span<const std::byte> message) noexcept {
     DARKSTAR_ASSERT(message.size() <= buffer_.size() - l::bytes - block_length.size);
+    DARKSTAR_ASSERT(message.size() <= longest_message);
     const std::size_t block = block_length.size + message.size();
     if (block > buffer_.size() - used_ || count_ == end_of_session - 1) {
         return false;

@@ -36,12 +36,6 @@ std::optional<std::uint64_t> to_number(const SequenceText& text) noexcept {
     return value;
 }
 
-void write_header(std::span<std::byte> out, SoupType type, std::size_t payload) noexcept {
-    namespace l = layout::header;
-    write(out, l::length, static_cast<std::uint16_t>(l::type.size + payload));
-    write(out, l::type, type);
-}
-
 }  // namespace
 
 bool well_formed(const SoupPacket& packet) noexcept {
@@ -67,10 +61,12 @@ bool well_formed(const SoupPacket& packet) noexcept {
 }
 
 std::size_t encode(const SoupPacket& packet, std::span<std::byte> out) noexcept {
+    namespace l = layout::header;
     DARKSTAR_ASSERT(well_formed(packet));
     const std::size_t bytes = header_bytes + packet.payload.size();
     DARKSTAR_ASSERT(bytes <= out.size());
-    write_header(out, packet.type, packet.payload.size());
+    write(out, l::length, static_cast<std::uint16_t>(bytes - l::length.size));
+    write(out, l::type, packet.type);
     if (!packet.payload.empty()) {
         std::memcpy(out.data() + header_bytes, packet.payload.data(), packet.payload.size());
     }
@@ -119,8 +115,7 @@ std::optional<LoginRejected> decode_login_rejected(const SoupPacket& packet) noe
 
 void encode(const LoginRequest& value, std::span<std::byte, LoginRequest::bytes> out) noexcept {
     namespace l = layout::login_request;
-    write_header(out, LoginRequest::type, l::bytes);
-    const std::span<std::byte> payload = out.subspan<header_bytes>();
+    const auto payload = start_packet(LoginRequest::type, out);
     write(payload, l::username, value.username);
     write(payload, l::password, value.password);
     write(payload, l::session, value.session);
@@ -129,16 +124,14 @@ void encode(const LoginRequest& value, std::span<std::byte, LoginRequest::bytes>
 
 void encode(const LoginAccepted& value, std::span<std::byte, LoginAccepted::bytes> out) noexcept {
     namespace l = layout::login_accepted;
-    write_header(out, LoginAccepted::type, l::bytes);
-    const std::span<std::byte> payload = out.subspan<header_bytes>();
+    const auto payload = start_packet(LoginAccepted::type, out);
     write(payload, l::session, value.session);
     write(payload, l::next_sequence, to_text(value.next_sequence));
 }
 
 void encode(const LoginRejected& value, std::span<std::byte, LoginRejected::bytes> out) noexcept {
     namespace l = layout::login_rejected;
-    write_header(out, LoginRejected::type, l::bytes);
-    write(out.subspan<header_bytes>(), l::reason, value.reason);
+    write(start_packet(LoginRejected::type, out), l::reason, value.reason);
 }
 
 }  // namespace darkstar::messages::soup

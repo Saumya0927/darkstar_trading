@@ -28,10 +28,12 @@ struct Lines {
 
 // Packing the same messages again must give the packet's own bytes
 bool rebuilds(const mold::DownstreamPacket& packet, std::span<const std::byte> bytes) {
-    std::array<std::byte, 1'400> buffer{};
+    std::array<std::byte, 1'400> buffer;
+    buffer.fill(std::byte{0xFF});
     const mold::DownstreamHeader& header = packet.header();
     if (packet.message_count() == 0) {
-        std::array<std::byte, mold::header_bytes> alone{};
+        std::array<std::byte, mold::header_bytes> alone;
+        alone.fill(std::byte{0xFF});
         encode(header, alone);
         return std::ranges::equal(alone, bytes);
     }
@@ -57,7 +59,7 @@ void render_packet(std::span<const std::byte> bytes, Lines& lines) {
                 lines.text += "not handled\n";
             }
         });
-    if (walk != mold::Walk::whole) {
+    if (!walk.whole) {
         lines.text += "malformed\n";
     }
     if (!rebuilds(*packet, bytes)) {
@@ -73,7 +75,8 @@ constexpr std::size_t chunk = 7;
 std::string golden_render(std::span<const std::byte> input) {
     const auto reader = std::make_unique<DayReader>();
     Lines lines;
-    const auto deliver = [&lines](std::span<const std::byte> packet) { render_packet(packet, lines); };
+    const auto deliver = [&lines](std::span<const std::byte> packet) { render_packet(packet,
+                                                                                     lines); };
     for (std::size_t at = 0; at < input.size(); at += chunk) {
         reader->feed(input.subspan(at, std::min(chunk, input.size() - at)), deliver);
     }

@@ -22,7 +22,7 @@ using namespace codec_test;
 
 using Bytes = std::vector<std::byte>;
 
-// A packet with its own bytes, so it outlives the reassembler's buffer
+// A packet with its own bytes, which outlive the reassembler's buffer
 struct Packet {
     SoupType type{};
     Bytes payload;
@@ -37,7 +37,8 @@ Bytes stream_of(const std::vector<Packet>& packets) {
     Bytes stream;
     for (const Packet& packet : packets) {
         Bytes bytes(header_bytes + packet.payload.size());
-        static_cast<void>(encode(SoupPacket{.type = packet.type, .payload = packet.payload}, bytes));
+        static_cast<void>(encode(SoupPacket{.type = packet.type, .payload = packet.payload},
+                                 bytes));
         stream.insert(stream.end(), bytes.begin(), bytes.end());
     }
     return stream;
@@ -119,7 +120,8 @@ TEST(Reassembler, LengthLimits) {
         EXPECT_EQ(feed(reassembler, stream_of(allowed), reassembler_bytes), allowed);
         EXPECT_FALSE(reassembler.failed());
     }
-    for (const auto& length : {from<2>({0x00, 0x00}), from<2>({0x04, 0x01}), from<2>({0xFF, 0xFF})}) {
+    for (const auto& length :
+         {from<2>({0x00, 0x00}), from<2>({0x04, 0x01}), from<2>({0xFF, 0xFF})}) {
         // A good packet, the bad length, then a good packet that must never come out
         Bytes stream = stream_of({data(5, 1)});
         stream.insert(stream.end(), length.begin(), length.end());
@@ -152,6 +154,17 @@ TEST(Reassembler, SpaceHoldsTheRestOfAnyPacket) {
     EXPECT_EQ(feed(reassembler, std::span(stream).first(stream.size() - 1), 500).size(), 1U);
     EXPECT_EQ(reassembler.space().size(), reassembler_bytes - (header_bytes + max_payload - 1));
 }
+
+#ifdef DARKSTAR_ASSERTIONS
+TEST(Reassembler, MisuseAsserts) {
+    Reassembler reassembler;
+    EXPECT_DEATH(reassembler.received(reassembler.space().size() + 1),
+                 "assertion failed: bytes <= buffer_");
+    // A full buffer that next was never called on leaves no space
+    reassembler.received(reassembler.space().size());
+    EXPECT_DEATH(static_cast<void>(reassembler.space()), "assertion failed: last_ < buffer_");
+}
+#endif
 
 DARKSTAR_PROPERTY(Reassembler, AnyPacketsInAnyReads,
                   testkit::tuples(testkit::vectors(testkit::bytes(300), 20),

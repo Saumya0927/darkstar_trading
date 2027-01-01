@@ -9,7 +9,9 @@ namespace darkstar::messages::soup {
 
 std::span<std::byte> Reassembler::space() noexcept {
     const std::size_t unread = last_ - first_;
-    std::memmove(buffer_.data(), buffer_.data() + first_, unread);
+    if (unread != 0) {
+        std::memmove(buffer_.data(), buffer_.data() + first_, unread);
+    }
     first_ = 0;
     last_ = unread;
     DARKSTAR_ASSERT(last_ < buffer_.size());

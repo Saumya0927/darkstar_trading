@@ -101,8 +101,19 @@ struct SoupPacket {
 // True for a defined type whose payload has the size that type needs
 [[nodiscard]] bool well_formed(const SoupPacket& packet) noexcept;
 
-// The packet must be well formed and out must have room for it. Returns the bytes written
+// Copies the payload in and returns the bytes written. The packet must be well formed and fit out
 [[nodiscard]] std::size_t encode(const SoupPacket& packet, std::span<std::byte> out) noexcept;
+
+// Writes a packet's header and returns where its payload goes, to encode a message in place
+template <std::size_t Bytes>
+    requires(Bytes >= header_bytes && Bytes <= header_bytes + max_payload)
+[[nodiscard]] std::span<std::byte, Bytes - header_bytes> start_packet(
+    SoupType type, std::span<std::byte, Bytes> out) noexcept {
+    namespace l = layout::header;
+    write(out, l::length, static_cast<std::uint16_t>(Bytes - l::length.size));
+    write(out, l::type, type);
+    return out.template subspan<header_bytes>();
+}
 
 // In each login struct bytes is the whole packet with its header
 struct LoginRequest {

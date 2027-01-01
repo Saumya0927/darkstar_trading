@@ -3,10 +3,13 @@
 #include "darkstar/messages/Fields.h"
 #include "darkstar/messages/Types.h"
 
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
+#include <type_traits>
 
 namespace darkstar::messages::mold {
 
@@ -25,6 +28,7 @@ static_assert(tiling_error(bytes, session, sequence, count) == 0);
 
 // Each message block starts with its message's length
 inline constexpr BigEndian<std::uint16_t, 0> block_length;
+inline constexpr std::size_t longest_message = std::numeric_limits<std::uint16_t>::max();
 
 struct DownstreamHeader {
     std::uint64_t sequence{};
@@ -40,8 +44,13 @@ struct RequestPacket {
     bool operator==(const RequestPacket&) const = default;
 };
 
-// How a walk over a packet's blocks ended
-enum class Walk : std::uint8_t { whole, malformed };
+// Where a walk over a packet's blocks stopped. When it is not whole, whatever the packet held from
+// next_sequence on is missing
+struct Walk {
+    std::uint64_t next_sequence = 0;
+    bool whole = false;
+    bool operator==(const Walk&) const = default;
+};
 
 // A packet whose header has been checked. Its blocks are checked as they are walked
 class DownstreamPacket {
@@ -58,24 +67,26 @@ public:
 
     // Hands on each message that lies inside the packet and stops at the first that does not
     template <class F>
-    [[nodiscard]] Walk for_each_message(F&& f) const {
+        requires std::invocable<F&, std::uint64_t, std::span<const std::byte>>
+    [[nodiscard]] Walk for_each_message(F&& f) const
+        noexcept(std::is_nothrow_invocable_v<F&, std::uint64_t, std::span<const std::byte>>) {
         std::span<const std::byte> rest = blocks_;
         std::uint64_t sequence = header_.sequence;
         const std::uint16_t count = message_count();
         for (std::uint16_t i = 0; i < count; ++i) {
             if (rest.size() < block_length.size) {
-                return Walk::malformed;
+                return {.next_sequence = sequence, .whole = false};
             }
             const std::size_t length = messages::read(rest, block_length);
             rest = rest.subspan(block_length.size);
             if (rest.size() < length) {
-                return Walk::malformed;
+                return {.next_sequence = sequence, .whole = false};
             }
             f(sequence, rest.first(length));
             rest = rest.subspan(length);
             ++sequence;
         }
-        return rest.empty() ? Walk::whole : Walk::malformed;
+        return {.next_sequence = sequence, .whole = rest.empty()};
     }
 
 private:
@@ -86,8 +97,10 @@ private:
     std::span<const std::byte> blocks_;
 };
 
-[[nodiscard]] std::optional<RequestPacket> decode_request(std::span<const std::byte> packet) noexcept;
+[[nodiscard]] std::optional<RequestPacket> decode_request(
+    std::span<const std::byte> packet) noexcept;
 void encode(const RequestPacket& value, std::span<std::byte, header_bytes> out) noexcept;
+// For a heartbeat or an end of session, which are a header alone
 void encode(const DownstreamHeader& value, std::span<std::byte, header_bytes> out) noexcept;
 
 // Fills the caller's buffer with blocks, the buffer's size being the packet limit
@@ -95,6 +108,9 @@ class Packer {
 public:
     Packer(std::span<std::byte> buffer, const SessionName& session,
            std::uint64_t first_sequence) noexcept;
+    // Two packers on one buffer would overwrite each other
+    Packer(const Packer&) = delete;
+    Packer& operator=(const Packer&) = delete;
 
     // Writes nothing and returns false when the block does not fit or the count is full
     [[nodiscard]] bool add(std::span<const std::byte> message) noexcept;

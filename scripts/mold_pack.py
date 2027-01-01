@@ -5,7 +5,7 @@ mold_pack.py MESSAGES OUT [--session DARKSTAR01] [--first 1] [--limit 1400]
 mold_pack.py --self-test
 Each packet holds as many messages as fit in the limit, in order, numbered from --first. A heartbeat
 and an end of session packet follow, both carrying the next sequence number. OUT holds every
-packet after its own 2 byte big endian length, so the day reader can split them. Written from the
+packet after its own 2 byte big endian length, for the day reader to split. Written from the
 MoldUDP64 1.00 specification, apart from the packer it checks."""
 
 import argparse
@@ -71,7 +71,7 @@ def self_test():
     day = lambda *bodies: b"".join(len(b).to_bytes(2, "big") + b for b in bodies)
     messages = read_messages(day(b"abc", b"", b"defgh", b"ij"))
     assert messages == [b"abc", b"", b"defgh", b"ij"]
-    # 20 + 5 + 2 fills 27 bytes, so the 7 byte block of defgh starts the next packet
+    # 20 + 5 + 2 fills 27 bytes and leaves the 7 byte block of defgh to start the next packet
     packets = pack(messages, "SESSION001", 41, 27)
     s = b"SESSION001"
     assert packets == [
@@ -82,7 +82,7 @@ def self_test():
         s + (45).to_bytes(8, "big") + b"\xff\xff",
     ], packets
     assert read_messages(framed(packets)) == packets
-    # A count of 0xFFFF would read as end of session, so a packet stops one message short of it
+    # A packet stops one message short of 0xFFFF because that count means end of session
     many = pack([b""] * END_OF_SESSION, "SESSION001", 1, HEADER + 2 * END_OF_SESSION)
     assert [int.from_bytes(p[18:20], "big") for p in many] == [END_OF_SESSION - 1, 1, HEARTBEAT, END_OF_SESSION]
     for bad in (b"\x00", b"\x00\x03ab"):

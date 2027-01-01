@@ -94,6 +94,12 @@ TEST(SoupBinTcp, LoginAcceptedBytes) {
     EXPECT_EQ(decode_login_accepted(packet_in(bytes)), accepted);
 }
 
+// Zero asks for the newest message and must be written as a digit
+TEST(SoupBinTcp, SequenceNumberZeroIsWritten) {
+    const auto bytes = encoded(LoginAccepted{.next_sequence = 0, .session = epoch7_thread1});
+    EXPECT_TRUE(std::ranges::equal(std::span(bytes).last(20), bytes_of("                   0")));
+}
+
 TEST(SoupBinTcp, LoginRejectedBytes) {
     const LoginRejected rejected{.reason = LoginRejectReason::session_not_available};
     const auto bytes = encoded(rejected);
@@ -137,6 +143,13 @@ TEST(SoupBinTcp, EncodeStopsAtThePacketsEnd) {
                                     [](std::byte b) { return b == std::byte{0xA5}; }));
 }
 
+TEST(SoupBinTcp, StartPacketLeavesRoomForThePayload) {
+    std::array<std::byte, 8> out{};
+    const std::span<std::byte, 5> payload = start_packet(SoupType::unsequenced, std::span(out));
+    std::ranges::copy(bytes_of("order"), payload.begin());
+    EXPECT_TRUE(std::ranges::equal(out, encoded_packet(SoupType::unsequenced, bytes_of("order"))));
+}
+
 TEST(SoupBinTcp, LongestPayload) {
     const std::vector<std::byte> payload(max_payload, std::byte{7});
     const auto bytes = encoded_packet(SoupType::sequenced, payload);
@@ -148,6 +161,11 @@ TEST(SoupBinTcp, LongestPayload) {
     EXPECT_DEATH(static_cast<void>(
                      encode(SoupPacket{.type = SoupType::sequenced, .payload = too_long}, out)),
                  "assertion failed: well_formed");
+    const std::span<std::byte> one_short = std::span(out).first(header_bytes + max_payload - 1);
+    EXPECT_DEATH(static_cast<void>(
+                     encode(SoupPacket{.type = SoupType::sequenced, .payload = payload},
+                            one_short)),
+                 "assertion failed: bytes <= out");
 #endif
 }
 
