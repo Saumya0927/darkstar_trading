@@ -37,8 +37,10 @@ step "benchmark harness self-test"
 # Every benchmark result depends on the harness telling a 10 ns delay from none.
 scripts/bench.sh --self-test build/release/testkit/darkstar_testkit_bench_selftest
 
-step "layer check self-tests and mutation tool self-tests"
+step "layer check, mutation tool and golden input script self-tests"
 python3 -m unittest scripts/test_check_layers.py scripts/test_mutate.py
+python3 -I scripts/itch_cut.py --self-test
+python3 -I scripts/mold_pack.py --self-test
 
 step "layer check"
 # Nothing links the engine, so build it here for the hidden state check.

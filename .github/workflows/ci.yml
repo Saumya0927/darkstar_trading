@@ -29,11 +29,13 @@ jobs:
         run: |
           apt-get install -y --no-install-recommends $(awk '!/^#/ && NF {print $1 "=" $2}' cmake/toolchain-versions.txt)
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - name: Layer check and mutation tool self-tests
+      - name: Layer check, mutation tool and golden input script self-tests
         run: |
           cmake --preset debug > /dev/null
           DARKSTAR_GTEST_INCLUDE="$PWD/build/debug/_deps/googletest-src/googletest/include" \
             python3 -m unittest scripts/test_check_layers.py scripts/test_mutate.py
+          python3 -I scripts/itch_cut.py --self-test
+          python3 -I scripts/mold_pack.py --self-test
       - name: Layer check
         run: |
           cmake --preset relassert-sim > /dev/null
