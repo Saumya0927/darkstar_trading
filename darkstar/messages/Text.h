@@ -1,15 +1,20 @@
 #pragma once
 
 #include "darkstar/messages/Itch.h"
+#include "darkstar/messages/MoldUdp64.h"
 
 #include <cstddef>
 #include <span>
 
-// Each render sits in its struct's namespace so generic code finds it by argument lookup
-namespace darkstar::messages::itch {
+namespace darkstar::messages {
 
 // Room for any line, with every byte escaped and every number at its widest
 inline constexpr std::size_t longest_line = 512;
+
+}  // namespace darkstar::messages
+
+// Each render sits in its struct's namespace so generic code finds it by argument lookup
+namespace darkstar::messages::itch {
 
 // The type then name=value per field in the specification's order, or 0 when out is too small
 [[nodiscard]] std::size_t render(const AddOrder& value, std::span<char> out) noexcept;
@@ -40,3 +45,10 @@ inline constexpr std::size_t longest_line = 512;
                                  std::span<char> out) noexcept;
 
 }  // namespace darkstar::messages::itch
+
+namespace darkstar::messages::mold {
+
+[[nodiscard]] std::size_t render(const DownstreamHeader& value, std::span<char> out) noexcept;
+[[nodiscard]] std::size_t render(const RequestPacket& value, std::span<char> out) noexcept;
+
+}  // namespace darkstar::messages::mold

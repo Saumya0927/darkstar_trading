@@ -332,3 +332,25 @@ std::size_t render(const DirectListingPriceDiscovery& value, std::span<char> out
 }
 
 }  // namespace darkstar::messages::itch
+
+namespace darkstar::messages::mold {
+
+std::size_t render(const DownstreamHeader& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("DownstreamHeader");
+    line.field("session", value.session);
+    line.field("sequence", value.sequence);
+    line.field("count", value.count);
+    return line.length();
+}
+
+std::size_t render(const RequestPacket& value, std::span<char> out) noexcept {
+    Line line(out);
+    line.text("RequestPacket");
+    line.field("session", value.session);
+    line.field("sequence", value.sequence);
+    line.field("count", value.count);
+    return line.length();
+}
+
+}  // namespace darkstar::messages::mold

@@ -16,7 +16,7 @@ struct Lines {
     std::string text;
     template <class Message>
     void on(const Message& message) {
-        std::array<char, darkstar::messages::itch::longest_line> line{};
+        std::array<char, darkstar::messages::longest_line> line{};
         text.append(line.data(), render(message, line));
         text += '\n';
     }

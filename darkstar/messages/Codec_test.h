@@ -23,12 +23,15 @@ namespace darkstar::messages {
 template <class T, class Out>
     requires requires(const T& value, std::span<char> line) { render(value, line); }
 void PrintTo(const T& value, Out* out) {
-    std::array<char, itch::longest_line> line{};
+    std::array<char, longest_line> line{};
     *out << std::string_view(line.data(), render(value, line));
 }
 
 // GoogleTest finds it by argument lookup, which searches only the struct's own namespace
 namespace itch {
+using messages::PrintTo;
+}
+namespace mold {
 using messages::PrintTo;
 }
 
@@ -47,7 +50,7 @@ std::array<std::byte, N> from(const std::array<unsigned char, N>& raw) {
 
 template <class T>
 std::string rendered(const T& value) {
-    std::array<char, itch::longest_line> line{};
+    std::array<char, longest_line> line{};
     return std::string(line.data(), render(value, line));
 }
 

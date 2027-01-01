@@ -1,0 +1,304 @@
+DownstreamHeader session="DARKSTAR01" sequence=1 count=43
+sequence=1 SystemEvent locate=0 tracking=0 time=10953404452051 event_code=O
+sequence=2 StockDirectory locate=1 tracking=0 time=11234909357323 stock="A       " market_category=N financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=1 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=3 StockDirectory locate=2 tracking=0 time=11234909477511 stock="AA      " market_category=N financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=1 etp_flag=N etp_leverage_factor=1 inverse_indicator=N
+sequence=4 StockDirectory locate=3 tracking=0 time=11234909528117 stock="AAAU    " market_category=P financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=Q issue_sub_type="I " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=2 etp_flag=Y etp_leverage_factor=1 inverse_indicator=N
+sequence=5 StockDirectory locate=4 tracking=0 time=11234909574396 stock="AACG    " market_category=G financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=A issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=6 StockDirectory locate=5 tracking=0 time=11234909614946 stock="AADR    " market_category=P financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=Q issue_sub_type="I " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=2 etp_flag=Y etp_leverage_factor=0 inverse_indicator=N
+sequence=7 StockDirectory locate=6 tracking=0 time=11234909654529 stock="AAL     " market_category=Q financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=1 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=8 StockDirectory locate=7 tracking=0 time=11234909695065 stock="AAMC    " market_category=A financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=9 StockDirectory locate=8 tracking=0 time=11234909734049 stock="AAME    " market_category=G financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=10 StockDirectory locate=9 tracking=0 time=11234909772413 stock="AAN     " market_category=N financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=11 StockDirectory locate=10 tracking=0 time=11234909811407 stock="AAOI    " market_category=G financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=12 StockDirectory locate=11 tracking=0 time=11234909850624 stock="AAON    " market_category=Q financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=13 StockDirectory locate=12 tracking=0 time=11234909895235 stock="AAP     " market_category=N financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=1 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=14 StockDirectory locate=13 tracking=0 time=11234909934345 stock="AAPL    " market_category=Q financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=1 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=15 StockDirectory locate=14 tracking=0 time=11234909972665 stock="AAT     " market_category=N financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="RT" authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=16 StockDirectory locate=15 tracking=0 time=11234910024206 stock="AAU     " market_category=A financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=17 StockDirectory locate=16 tracking=0 time=11234910066471 stock="AAWW    " market_category=Q financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=18 StockDirectory locate=17 tracking=0 time=11234910106535 stock="AAXJ    " market_category=G financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=Q issue_sub_type="I " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=1 etp_flag=Y etp_leverage_factor=1 inverse_indicator=N
+sequence=19 StockDirectory locate=18 tracking=0 time=11234910148500 stock="AAXN    " market_category=Q financial_status_indicator=N round_lot_size=100 round_lots_only=N issue_classification=C issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=N luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=20 StockDirectory locate=19 tracking=0 time=11234910187885 stock="AB      " market_category=N financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=L issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=21 StockDirectory locate=20 tracking=0 time=11234910226931 stock="ABB     " market_category=N financial_status_indicator=\x20 round_lot_size=100 round_lots_only=N issue_classification=A issue_sub_type="Z " authenticity=P short_sale_threshold_indicator=N ipo_flag=\x20 luld_reference_price_tier=2 etp_flag=N etp_leverage_factor=0 inverse_indicator=N
+sequence=22 StockTradingAction locate=1 tracking=0 time=11234912601885 stock="A       " trading_state=T reserved=" " reason="    "
+sequence=23 RegShoRestriction locate=1 tracking=0 time=11234912689386 stock="A       " reg_sho_action=0
+sequence=24 StockTradingAction locate=2 tracking=0 time=11234922809128 stock="AA      " trading_state=T reserved=" " reason="    "
+sequence=25 RegShoRestriction locate=2 tracking=0 time=11234922813063 stock="AA      " reg_sho_action=0
+sequence=26 StockTradingAction locate=3 tracking=0 time=11234947085630 stock="AAAU    " trading_state=T reserved=" " reason="    "
+sequence=27 RegShoRestriction locate=3 tracking=0 time=11234947088872 stock="AAAU    " reg_sho_action=0
+sequence=28 StockTradingAction locate=4 tracking=0 time=11235034355101 stock="AACG    " trading_state=T reserved=" " reason="    "
+sequence=29 RegShoRestriction locate=4 tracking=0 time=11235034374767 stock="AACG    " reg_sho_action=0
+sequence=30 StockTradingAction locate=5 tracking=0 time=11235177760671 stock="AADR    " trading_state=T reserved=" " reason="    "
+sequence=31 RegShoRestriction locate=5 tracking=0 time=11235177768074 stock="AADR    " reg_sho_action=0
+sequence=32 StockTradingAction locate=6 tracking=0 time=11235279779007 stock="AAL     " trading_state=T reserved=" " reason="    "
+sequence=33 RegShoRestriction locate=6 tracking=0 time=11235279781925 stock="AAL     " reg_sho_action=0
+sequence=34 StockTradingAction locate=7 tracking=0 time=11235279947028 stock="AAMC    " trading_state=T reserved=" " reason="    "
+sequence=35 RegShoRestriction locate=7 tracking=0 time=11235279948043 stock="AAMC    " reg_sho_action=0
+sequence=36 StockTradingAction locate=8 tracking=0 time=11235280136325 stock="AAME    " trading_state=T reserved=" " reason="    "
+sequence=37 RegShoRestriction locate=8 tracking=0 time=11235280137200 stock="AAME    " reg_sho_action=0
+sequence=38 StockTradingAction locate=9 tracking=0 time=11235280275908 stock="AAN     " trading_state=T reserved=" " reason="    "
+sequence=39 RegShoRestriction locate=9 tracking=0 time=11235280276781 stock="AAN     " reg_sho_action=0
+sequence=40 StockTradingAction locate=10 tracking=0 time=11235280418623 stock="AAOI    " trading_state=T reserved=" " reason="    "
+sequence=41 RegShoRestriction locate=10 tracking=0 time=11235280419508 stock="AAOI    " reg_sho_action=0
+sequence=42 StockTradingAction locate=11 tracking=0 time=11235280560200 stock="AAON    " trading_state=T reserved=" " reason="    "
+sequence=43 RegShoRestriction locate=11 tracking=0 time=11235280561059 stock="AAON    " reg_sho_action=0
+DownstreamHeader session="DARKSTAR01" sequence=44 count=48
+sequence=44 StockTradingAction locate=12 tracking=0 time=11235280731745 stock="AAP     " trading_state=T reserved=" " reason="    "
+sequence=45 RegShoRestriction locate=12 tracking=0 time=11235280732566 stock="AAP     " reg_sho_action=0
+sequence=46 StockTradingAction locate=13 tracking=0 time=11235280884114 stock="AAPL    " trading_state=T reserved=" " reason="    "
+sequence=47 RegShoRestriction locate=13 tracking=0 time=11235280884916 stock="AAPL    " reg_sho_action=0
+sequence=48 StockTradingAction locate=14 tracking=0 time=11235281012695 stock="AAT     " trading_state=T reserved=" " reason="    "
+sequence=49 RegShoRestriction locate=14 tracking=0 time=11235281014481 stock="AAT     " reg_sho_action=0
+sequence=50 StockTradingAction locate=15 tracking=0 time=11235281157584 stock="AAU     " trading_state=T reserved=" " reason="    "
+sequence=51 RegShoRestriction locate=15 tracking=0 time=11235281158421 stock="AAU     " reg_sho_action=0
+sequence=52 StockTradingAction locate=16 tracking=0 time=11235281278005 stock="AAWW    " trading_state=T reserved=" " reason="    "
+sequence=53 RegShoRestriction locate=16 tracking=0 time=11235281278841 stock="AAWW    " reg_sho_action=0
+sequence=54 StockTradingAction locate=17 tracking=0 time=11235281410071 stock="AAXJ    " trading_state=T reserved=" " reason="    "
+sequence=55 RegShoRestriction locate=17 tracking=0 time=11235281410921 stock="AAXJ    " reg_sho_action=0
+sequence=56 StockTradingAction locate=18 tracking=0 time=11235281557587 stock="AAXN    " trading_state=T reserved=" " reason="    "
+sequence=57 RegShoRestriction locate=18 tracking=0 time=11235281558455 stock="AAXN    " reg_sho_action=0
+sequence=58 StockTradingAction locate=19 tracking=0 time=11235281707727 stock="AB      " trading_state=T reserved=" " reason="    "
+sequence=59 RegShoRestriction locate=19 tracking=0 time=11235281708569 stock="AB      " reg_sho_action=0
+sequence=60 StockTradingAction locate=20 tracking=0 time=11235281844837 stock="ABB     " trading_state=T reserved=" " reason="    "
+sequence=61 RegShoRestriction locate=20 tracking=0 time=11235281845695 stock="ABB     " reg_sho_action=0
+sequence=62 MarketParticipantPosition locate=2458 tracking=0 time=11245900388237 mpid="GTSM" stock="ENOB    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=63 MarketParticipantPosition locate=2368 tracking=0 time=11245900410338 mpid="GTSM" stock="EGOV    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=64 MarketParticipantPosition locate=1730 tracking=0 time=11245900455595 mpid="MLCO" stock="CSA     " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=65 MarketParticipantPosition locate=3610 tracking=0 time=11245900470111 mpid="MZHO" stock="HABT    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=66 MarketParticipantPosition locate=4331 tracking=0 time=11245900483441 mpid="LEHM" stock="IXC     " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=67 MarketParticipantPosition locate=5204 tracking=0 time=11245900527769 mpid="SUFI" stock="MNKD    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=68 MarketParticipantPosition locate=5808 tracking=0 time=11245900542602 mpid="VIRT" stock="OFG-B   " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=69 MarketParticipantPosition locate=7445 tracking=0 time=11245900575292 mpid="WSEA" stock="SPWH    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=70 MarketParticipantPosition locate=4717 tracking=0 time=11245900588857 mpid="BARD" stock="LAZ     " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=71 MarketParticipantPosition locate=2281 tracking=0 time=11245900602368 mpid="CANT" stock="EC      " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=72 MarketParticipantPosition locate=6093 tracking=0 time=11245900616194 mpid="CDRG" stock="PEBK    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=73 MarketParticipantPosition locate=3738 tracking=0 time=11245900629536 mpid="COWN" stock="HIIQ    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=74 MarketParticipantPosition locate=4011 tracking=0 time=11245900643207 mpid="ETMM" stock="IDXG    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=75 MarketParticipantPosition locate=1176 tracking=0 time=11245900657858 mpid="GSCO" stock="CAE     " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=76 MarketParticipantPosition locate=8587 tracking=0 time=11245900672619 mpid="SOHO" stock="WFC-Q   " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=77 MarketParticipantPosition locate=2449 tracking=0 time=11245900686123 mpid="TSSM" stock="ENDP    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=78 MarketParticipantPosition locate=8886 tracking=0 time=11245900700257 mpid="UBSS" stock="ZKIN    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=79 MarketParticipantPosition locate=5920 tracking=0 time=11245900714055 mpid="VIRT" stock="OSIZ    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=80 MarketParticipantPosition locate=2449 tracking=0 time=11245900729108 mpid="WSEA" stock="ENDP    " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=81 MarketParticipantPosition locate=3472 tracking=0 time=11245900749987 mpid="WSEA" stock="GPK     " primary_market_maker=Y market_maker_mode=N market_participant_state=A
+sequence=82 SystemEvent locate=0 tracking=0 time=14400000245942 event_code=S
+sequence=83 AddOrder locate=8432 tracking=0 time=14400000768178 ref=8 side=B shares=1500 stock="VOD     " price=198400
+sequence=84 AddOrder locate=8432 tracking=0 time=14400000883067 ref=40 side=B shares=2200 stock="VOD     " price=198100
+sequence=85 AddOrder locate=8432 tracking=0 time=14400000979447 ref=80 side=S shares=1500 stock="VOD     " price=198700
+sequence=86 AddOrder locate=8432 tracking=0 time=14400001057567 ref=112 side=S shares=2200 stock="VOD     " price=199000
+sequence=87 AddOrder locate=554 tracking=0 time=14400001282792 ref=9553 side=B shares=1000 stock="ASML    " price=2923200
+sequence=88 AddOrder locate=5508 tracking=0 time=14400001484519 ref=31 side=B shares=1000 stock="NGG     " price=669400
+sequence=89 AddOrder locate=554 tracking=0 time=14400001558689 ref=9681 side=B shares=500 stock="ASML    " price=2922100
+sequence=90 AddOrder locate=5508 tracking=0 time=14400001607153 ref=67 side=B shares=1500 stock="NGG     " price=668600
+sequence=91 AddOrder locate=5508 tracking=0 time=14400001646903 ref=79 side=S shares=1000 stock="NGG     " price=670300
+DownstreamHeader session="DARKSTAR01" sequence=92 count=40
+sequence=92 AddOrder locate=6650 tracking=0 time=14400001682991 ref=87 side=B shares=500 stock="RDS.A   " price=530500
+sequence=93 AddOrder locate=554 tracking=0 time=14400001746980 ref=9769 side=B shares=2000 stock="ASML    " price=2908800
+sequence=94 AddOrder locate=5508 tracking=0 time=14400001782151 ref=115 side=S shares=1500 stock="NGG     " price=671100
+sequence=95 AddOrder locate=6650 tracking=0 time=14400001815730 ref=123 side=B shares=1000 stock="RDS.A   " price=530400
+sequence=96 AddOrder locate=554 tracking=0 time=14400001908111 ref=9817 side=S shares=1000 stock="ASML    " price=2929600
+sequence=97 AddOrder locate=554 tracking=0 time=14400002011083 ref=9857 side=S shares=300 stock="ASML    " price=2931600
+sequence=98 AddOrder locate=554 tracking=0 time=14400002083587 ref=9889 side=S shares=2000 stock="ASML    " price=2944800
+sequence=99 AddOrder locate=3819 tracking=0 time=14400002276051 ref=62 side=B shares=1000 stock="HSBC    " price=364000
+sequence=100 AddOrder locate=6650 tracking=0 time=14400002310002 ref=147 side=B shares=1500 stock="RDS.A   " price=528000
+sequence=101 AddOrder locate=6989 tracking=0 time=14400002349823 ref=151 side=B shares=7700 stock="SBGL    " price=103000
+sequence=102 AddOrder locate=3819 tracking=0 time=14400002370971 ref=78 side=B shares=1500 stock="HSBC    " price=363500
+sequence=103 OrderExecuted locate=2741 tracking=2 time=14400013487535 ref=2502 executed_shares=100 match=17812
+sequence=104 OrderExecuted locate=123 tracking=2 time=14400018521538 ref=16173 executed_shares=3000 match=17813
+sequence=105 OrderExecuted locate=5304 tracking=2 time=14400019764021 ref=923 executed_shares=1000 match=17814
+sequence=106 OrderDelete locate=7457 tracking=0 time=14400025561237 ref=1524
+sequence=107 OrderReplace locate=996 tracking=0 time=14400026141114 old_ref=10369 new_ref=17705 shares=500 price=364500
+sequence=108 OrderDelete locate=7457 tracking=0 time=14400027476174 ref=928
+sequence=109 OrderExecuted locate=996 tracking=2 time=14400027477674 ref=10421 executed_shares=500 match=17815
+sequence=110 OrderExecuted locate=996 tracking=4 time=14400027477674 ref=17705 executed_shares=500 match=17816
+sequence=111 OrderDelete locate=7457 tracking=0 time=14400027482472 ref=1528
+sequence=112 OrderExecuted locate=996 tracking=2 time=14400028793474 ref=18441 executed_shares=500 match=17817
+sequence=113 OrderExecuted locate=996 tracking=2 time=14400029312804 ref=18509 executed_shares=500 match=17818
+sequence=114 OrderDelete locate=996 tracking=0 time=14400029586233 ref=10573
+sequence=115 AddOrderMpid locate=8908 tracking=0 time=14400031605862 ref=9052 side=S shares=100 stock="ZVZZT   " price=15300000 attribution="LEHM"
+sequence=116 AddOrderMpid locate=8908 tracking=0 time=14400031626959 ref=9056 side=S shares=100 stock="ZVZZT   " price=320000 attribution="LEHM"
+sequence=117 AddOrderMpid locate=8908 tracking=0 time=14400031641688 ref=9060 side=S shares=100 stock="ZVZZT   " price=270000 attribution="LEHM"
+sequence=118 AddOrderMpid locate=8908 tracking=0 time=14400031654842 ref=9064 side=S shares=100 stock="ZVZZT   " price=200000 attribution="LEHM"
+sequence=119 AddOrderMpid locate=8908 tracking=0 time=14400031669141 ref=9068 side=S shares=100 stock="ZVZZT   " price=250000 attribution="LEHM"
+sequence=120 OrderDelete locate=2528 tracking=0 time=14400042780331 ref=13722
+sequence=121 OrderDelete locate=554 tracking=0 time=14400043997731 ref=9681
+sequence=122 OrderDelete locate=2128 tracking=0 time=14400044426549 ref=11001
+sequence=123 OrderDelete locate=2128 tracking=0 time=14400044639773 ref=16909
+sequence=124 OrderDelete locate=2128 tracking=0 time=14400045057022 ref=11069
+sequence=125 OrderCancel locate=7762 tracking=0 time=14400045344999 ref=4960 cancelled_shares=200
+sequence=126 AddOrderMpid locate=8908 tracking=0 time=14400045806214 ref=11672 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=127 AddOrderMpid locate=8908 tracking=0 time=14400045839727 ref=11676 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=128 AddOrderMpid locate=8908 tracking=0 time=14400045856895 ref=11680 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=129 AddOrderMpid locate=8908 tracking=0 time=14400045869922 ref=11684 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=130 AddOrderMpid locate=8908 tracking=0 time=14400045883470 ref=11688 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=131 AddOrderMpid locate=8908 tracking=0 time=14400045924751 ref=11700 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+DownstreamHeader session="DARKSTAR01" sequence=132 count=46
+sequence=132 AddOrderMpid locate=8908 tracking=0 time=14400045936559 ref=11704 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=133 AddOrderMpid locate=8908 tracking=0 time=14400045950191 ref=11708 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=134 AddOrderMpid locate=8908 tracking=0 time=14400045961208 ref=11712 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=135 AddOrderMpid locate=8908 tracking=0 time=14400045972625 ref=11716 side=S shares=100 stock="ZVZZT   " price=150900 attribution="LEHM"
+sequence=136 OrderExecuted locate=996 tracking=2 time=14400046326647 ref=10521 executed_shares=1 match=17819
+sequence=137 OrderDelete locate=2610 tracking=0 time=14400046394406 ref=11702
+sequence=138 OrderCancel locate=7762 tracking=0 time=14400046886093 ref=4960 cancelled_shares=800
+sequence=139 OrderReplace locate=996 tracking=0 time=14400047045111 old_ref=20581 new_ref=32233 shares=501 price=365000
+sequence=140 OrderDelete locate=7836 tracking=0 time=14400047174563 ref=4752
+sequence=141 OrderDelete locate=280 tracking=0 time=14400048675529 ref=11349
+sequence=142 OrderExecuted locate=6650 tracking=2 time=14400049929771 ref=167 executed_shares=1 match=17820
+sequence=143 OrderReplace locate=6650 tracking=0 time=14400050750382 old_ref=167 new_ref=18759 shares=500 price=531700
+sequence=144 OrderCancel locate=4940 tracking=0 time=14400053514357 ref=6959 cancelled_shares=400
+sequence=145 OrderCancel locate=4940 tracking=0 time=14400053631641 ref=5763 cancelled_shares=3400
+sequence=146 OrderCancel locate=4940 tracking=0 time=14400054622725 ref=6959 cancelled_shares=400
+sequence=147 OrderDelete locate=4940 tracking=0 time=14400055247733 ref=21351
+sequence=148 OrderDelete locate=4940 tracking=0 time=14400055288643 ref=21359
+sequence=149 OrderCancel locate=4940 tracking=0 time=14400060113666 ref=22483 cancelled_shares=2000
+sequence=150 OrderCancel locate=4940 tracking=0 time=14400061181862 ref=22483 cancelled_shares=800
+sequence=151 OrderCancel locate=4940 tracking=0 time=14400065452333 ref=22483 cancelled_shares=300
+sequence=152 OrderDelete locate=2528 tracking=0 time=14400066132135 ref=14318
+sequence=153 OrderCancel locate=4940 tracking=0 time=14400067045518 ref=22483 cancelled_shares=900
+sequence=154 OrderCancel locate=4940 tracking=0 time=14400068086252 ref=22483 cancelled_shares=1000
+sequence=155 OrderDelete locate=1106 tracking=0 time=14400071172191 ref=12413
+sequence=156 OrderExecuted locate=6651 tracking=2 time=14400080652436 ref=24595 executed_shares=5 match=17821
+sequence=157 OrderExecuted locate=6651 tracking=2 time=14400080683500 ref=24595 executed_shares=5 match=17822
+sequence=158 AddOrderMpid locate=8908 tracking=0 time=14400082804912 ref=19604 side=S shares=100 stock="ZVZZT   " price=110100 attribution="LEHM"
+sequence=159 AddOrderMpid locate=8908 tracking=0 time=14400082815899 ref=19608 side=B shares=100 stock="ZVZZT   " price=99900 attribution="LEHM"
+sequence=160 AddOrderMpid locate=8908 tracking=0 time=14400082834429 ref=19612 side=B shares=100 stock="ZVZZT   " price=99900 attribution="LEHM"
+sequence=161 AddOrderMpid locate=8908 tracking=0 time=14400082845256 ref=19616 side=S shares=100 stock="ZVZZT   " price=110100 attribution="LEHM"
+sequence=162 AddOrderMpid locate=8908 tracking=0 time=14400082857248 ref=19620 side=S shares=100 stock="ZVZZT   " price=110100 attribution="LEHM"
+sequence=163 OrderCancel locate=4940 tracking=0 time=14400083655477 ref=22483 cancelled_shares=800
+sequence=164 OrderDelete locate=5304 tracking=0 time=14400085236785 ref=6995
+sequence=165 OrderDelete locate=5304 tracking=0 time=14400085436421 ref=827
+sequence=166 OrderDelete locate=1112 tracking=0 time=14400085661648 ref=14129
+sequence=167 OrderDelete locate=123 tracking=0 time=14400085862380 ref=16049
+sequence=168 OrderCancel locate=5304 tracking=0 time=14400086411823 ref=27343 cancelled_shares=500
+sequence=169 OrderCancel locate=5304 tracking=0 time=14400087269339 ref=27343 cancelled_shares=500
+sequence=170 OrderCancel locate=8655 tracking=0 time=14400088139743 ref=4064 cancelled_shares=100
+sequence=171 OrderCancel locate=8655 tracking=0 time=14400089150282 ref=4064 cancelled_shares=100
+sequence=172 OrderReplace locate=996 tracking=0 time=14400091163274 old_ref=39505 new_ref=39617 shares=500 price=365000
+sequence=173 OrderReplace locate=996 tracking=0 time=14400092988531 old_ref=39789 new_ref=39925 shares=500 price=364900
+sequence=174 OrderReplace locate=6651 tracking=0 time=14400096467385 old_ref=1015 new_ref=29231 shares=1000 price=539900
+sequence=175 OrderCancel locate=2610 tracking=0 time=14400099261158 ref=24450 cancelled_shares=200
+sequence=176 OrderReplace locate=1818 tracking=0 time=14400113270053 old_ref=42693 new_ref=42737 shares=700 price=432300
+sequence=177 OrderCancel locate=2610 tracking=0 time=14400117659867 ref=27122 cancelled_shares=100
+DownstreamHeader session="DARKSTAR01" sequence=178 count=36
+sequence=178 OrderCancel locate=7910 tracking=0 time=14400118423484 ref=22508 cancelled_shares=146
+sequence=179 OrderReplace locate=6989 tracking=0 time=14400191178553 old_ref=1099 new_ref=38319 shares=3700 price=103300
+sequence=180 OrderCancel locate=7762 tracking=0 time=14400209262005 ref=4572 cancelled_shares=5000
+sequence=181 OrderExecuted locate=6343 tracking=2 time=14400230175511 ref=27071 executed_shares=20 match=17823
+sequence=182 OrderReplace locate=4878 tracking=0 time=14400241182417 old_ref=31063 new_ref=40643 shares=678 price=422800
+sequence=183 OrderCancel locate=7910 tracking=0 time=14400249388608 ref=11280 cancelled_shares=1000
+sequence=184 OrderReplace locate=328 tracking=0 time=14400273200831 old_ref=49613 new_ref=49629 shares=200 price=781000
+sequence=185 OrderReplace locate=6173 tracking=0 time=14400277109676 old_ref=355 new_ref=40703 shares=800 price=466800
+sequence=186 OrderReplace locate=6650 tracking=0 time=14400293143172 old_ref=28495 new_ref=40735 shares=2000 price=528000
+sequence=187 OrderReplace locate=6173 tracking=0 time=14400293249841 old_ref=40703 new_ref=40739 shares=700 price=466800
+sequence=188 OrderReplace locate=2516 tracking=0 time=14400293611768 old_ref=478 new_ref=33530 shares=1000 price=185300
+sequence=189 OrderReplace locate=6173 tracking=0 time=14400293788819 old_ref=275 new_ref=40759 shares=1000 price=465700
+sequence=190 OrderReplace locate=6173 tracking=0 time=14400293878931 old_ref=323 new_ref=40767 shares=1700 price=466900
+sequence=191 OrderReplace locate=6173 tracking=0 time=14400293979838 old_ref=40739 new_ref=40775 shares=100 price=466900
+sequence=192 OrderReplace locate=6650 tracking=0 time=14400294419803 old_ref=40735 new_ref=40791 shares=1500 price=528000
+sequence=193 OrderReplace locate=6650 tracking=0 time=14400295263232 old_ref=40787 new_ref=40803 shares=500 price=530600
+sequence=194 OrderReplace locate=6650 tracking=0 time=14400296434760 old_ref=40815 new_ref=40819 shares=500 price=530700
+sequence=195 OrderExecuted locate=8438 tracking=2 time=14400411221409 ref=19252 executed_shares=1 match=17824
+sequence=196 OrderExecuted locate=6651 tracking=2 time=14400432971472 ref=29391 executed_shares=5 match=17825
+sequence=197 OrderExecuted locate=7452 tracking=2 time=14400439247922 ref=8048 executed_shares=11 match=17826
+sequence=198 OrderExecuted locate=996 tracking=2 time=14400483404708 ref=48265 executed_shares=10 match=17827
+sequence=199 OrderExecuted locate=7457 tracking=2 time=14400582488491 ref=6048 executed_shares=3 match=17828
+sequence=200 OrderExecuted locate=996 tracking=2 time=14400740886128 ref=52457 executed_shares=10 match=17829
+sequence=201 OrderExecuted locate=996 tracking=2 time=14400740956981 ref=52457 executed_shares=10 match=17830
+sequence=202 OrderExecuted locate=612 tracking=2 time=14400859954847 ref=42189 executed_shares=18 match=17831
+sequence=203 Trade locate=4797 tracking=2 time=14404329631581 ref=0 side=B shares=50 stock="LIN     " price=2068300 match=17837
+sequence=204 Trade locate=5710 tracking=2 time=14404339743488 ref=0 side=B shares=100 stock="NVAX    " price=69500 match=17838
+sequence=205 Trade locate=8000 tracking=2 time=14404437803704 ref=0 side=B shares=1 stock="TSLA    " price=6420000 match=17839
+sequence=206 Trade locate=8758 tracking=2 time=14404601873131 ref=0 side=B shares=40 stock="XLNX    " price=882000 match=17842
+sequence=207 Trade locate=8000 tracking=4 time=14404880902638 ref=0 side=B shares=178 stock="TSLA    " price=6437500 match=17847
+sequence=208 Trade locate=8132 tracking=2 time=14405358173730 ref=0 side=B shares=30 stock="UGAZ    " price=453300 match=17852
+sequence=209 Trade locate=5710 tracking=2 time=14406315533404 ref=0 side=B shares=100 stock="NVAX    " price=69500 match=17853
+sequence=210 Trade locate=692 tracking=2 time=14406723588196 ref=0 side=B shares=50 stock="BABA    " price=2074700 match=17854
+sequence=211 Trade locate=7614 tracking=2 time=14407204337162 ref=0 side=B shares=3 stock="SVXY    " price=646000 match=17856
+sequence=212 Trade locate=692 tracking=2 time=14407501154022 ref=0 side=B shares=50 stock="BABA    " price=2074700 match=17858
+sequence=213 Trade locate=692 tracking=2 time=14408293755250 ref=0 side=B shares=50 stock="BABA    " price=2074700 match=17860
+DownstreamHeader session="DARKSTAR01" sequence=214 count=33
+sequence=214 Trade locate=692 tracking=2 time=14409118846908 ref=0 side=B shares=50 stock="BABA    " price=2074700 match=17861
+sequence=215 Trade locate=8132 tracking=2 time=14409251633258 ref=0 side=B shares=30 stock="UGAZ    " price=453300 match=17862
+sequence=216 Trade locate=8000 tracking=4 time=14410171064482 ref=0 side=B shares=214 stock="TSLA    " price=6439900 match=17865
+sequence=217 Trade locate=4797 tracking=2 time=14410432983295 ref=0 side=B shares=50 stock="LIN     " price=2068700 match=17867
+sequence=218 Trade locate=13 tracking=2 time=14411867450693 ref=0 side=B shares=100 stock="AAPL    " price=3212000 match=17871
+sequence=219 Trade locate=8036 tracking=2 time=14415750357535 ref=0 side=B shares=100 stock="TVIX    " price=508700 match=17877
+sequence=220 Trade locate=8132 tracking=2 time=14416419802465 ref=0 side=B shares=30 stock="UGAZ    " price=453300 match=17889
+sequence=221 Trade locate=8521 tracking=2 time=14416765190851 ref=0 side=B shares=900 stock="VXX     " price=153000 match=17890
+sequence=222 Trade locate=8036 tracking=2 time=14416765408941 ref=0 side=B shares=100 stock="TVIX    " price=509600 match=17892
+sequence=223 MwcbDeclineLevel locate=0 tracking=0 time=25204049455143 level_1=304426000000 level_2=284785000000 level_3=261872000000
+sequence=224 OrderExecutedWithPrice locate=7457 tracking=1 time=29431169509882 ref=9315872 executed_shares=377 match=48777 printable=N execution_price=3239000
+sequence=225 OrderExecutedWithPrice locate=7457 tracking=1 time=29434442019173 ref=9318900 executed_shares=377 match=48825 printable=N execution_price=3239000
+sequence=226 OrderExecutedWithPrice locate=7457 tracking=1 time=29457657934832 ref=9342328 executed_shares=377 match=49139 printable=N execution_price=3238600
+sequence=227 OrderExecutedWithPrice locate=7457 tracking=1 time=29457658458358 ref=9342352 executed_shares=377 match=49142 printable=N execution_price=3238600
+sequence=228 OrderExecutedWithPrice locate=8521 tracking=1 time=30188947414078 ref=10040716 executed_shares=500 match=55357 printable=N execution_price=154200
+sequence=229 OrderExecutedWithPrice locate=8521 tracking=1 time=30202066362394 ref=10050844 executed_shares=500 match=55485 printable=N execution_price=154100
+sequence=230 OrderExecutedWithPrice locate=8521 tracking=1 time=30276542995999 ref=10123512 executed_shares=500 match=56358 printable=N execution_price=154000
+sequence=231 IpoQuotingPeriodUpdate locate=0 tracking=0 time=30339142161035 stock="BDTX    " ipo_quotation_release_time=36600 ipo_quotation_release_qualifier=A ipo_price=190000
+sequence=232 OrderExecutedWithPrice locate=8521 tracking=1 time=30367540797457 ref=10206280 executed_shares=500 match=57020 printable=N execution_price=154000
+sequence=233 OrderExecutedWithPrice locate=8521 tracking=1 time=30367546355896 ref=10207216 executed_shares=1000 match=57051 printable=N execution_price=153900
+sequence=234 OrderExecutedWithPrice locate=8521 tracking=1 time=30471490176438 ref=10276796 executed_shares=500 match=57872 printable=N execution_price=153700
+sequence=235 OrderExecutedWithPrice locate=7457 tracking=1 time=30475024622224 ref=10279164 executed_shares=377 match=57898 printable=N execution_price=3246500
+sequence=236 OrderExecutedWithPrice locate=8521 tracking=1 time=30640309249768 ref=10504312 executed_shares=500 match=59689 printable=N execution_price=154400
+sequence=237 OrderExecutedWithPrice locate=8521 tracking=1 time=30647373311721 ref=10530728 executed_shares=500 match=59773 printable=N execution_price=154400
+sequence=238 OrderExecutedWithPrice locate=8521 tracking=1 time=30733984766643 ref=10635616 executed_shares=500 match=60442 printable=N execution_price=153900
+sequence=239 OrderExecutedWithPrice locate=8521 tracking=1 time=30755137484934 ref=10662248 executed_shares=500 match=60650 printable=N execution_price=153700
+sequence=240 OrderExecutedWithPrice locate=8521 tracking=1 time=30755508745802 ref=10664704 executed_shares=500 match=60680 printable=N execution_price=153600
+sequence=241 OrderExecutedWithPrice locate=8003 tracking=1 time=32348641418199 ref=12888704 executed_shares=100 match=74700 printable=N execution_price=553000
+sequence=242 OrderExecutedWithPrice locate=7457 tracking=1 time=32713013503251 ref=13582316 executed_shares=100 match=79572 printable=N execution_price=3249100
+sequence=243 NetOrderImbalance locate=3920 tracking=0 time=34080000677961 paired_shares=809 imbalance_shares=0 imbalance_direction=N stock="IART    " far_price=544000 near_price=544000 current_reference_price=544000 cross_type=O price_variation_indicator=L
+sequence=244 NetOrderImbalance locate=3406 tracking=0 time=34080000744060 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="GMDA    " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=245 NetOrderImbalance locate=1762 tracking=0 time=34080000808984 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="CTA-B   " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=246 NetOrderImbalance locate=8260 tracking=0 time=34080000885239 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="UTI     " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+DownstreamHeader session="DARKSTAR01" sequence=247 count=29
+sequence=247 NetOrderImbalance locate=138 tracking=0 time=34080000903009 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="AESR    " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=248 NetOrderImbalance locate=6598 tracking=0 time=34080000996045 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="RACE    " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=249 NetOrderImbalance locate=2450 tracking=0 time=34080001018212 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="ENFR    " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=250 NetOrderImbalance locate=8310 tracking=0 time=34080001383444 paired_shares=15654 imbalance_shares=0 imbalance_direction=N stock="VCIT    " far_price=930300 near_price=930300 current_reference_price=930300 cross_type=O price_variation_indicator=L
+sequence=251 NetOrderImbalance locate=8724 tracking=0 time=34080001413192 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="XAR     " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=252 NetOrderImbalance locate=3512 tracking=0 time=34080001436598 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="GRSHW   " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=253 NetOrderImbalance locate=7356 tracking=0 time=34080001458413 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="SOLN    " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=254 NetOrderImbalance locate=3834 tracking=0 time=34080001477553 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="HT-C    " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=255 NetOrderImbalance locate=526 tracking=0 time=34080001499871 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="ARTLW   " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=256 NetOrderImbalance locate=8342 tracking=0 time=34080001545010 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="VFC     " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=257 NetOrderImbalance locate=8498 tracking=0 time=34080001920635 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="VTR     " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=258 NetOrderImbalance locate=8018 tracking=0 time=34080001979986 paired_shares=31039 imbalance_shares=13930 imbalance_direction=B stock="TTNP    " far_price=2800 near_price=2800 current_reference_price=2788 cross_type=O price_variation_indicator=L
+sequence=259 NetOrderImbalance locate=101 tracking=0 time=34080002525910 paired_shares=33931 imbalance_shares=0 imbalance_direction=N stock="ADP     " far_price=1680600 near_price=1680600 current_reference_price=1680600 cross_type=O price_variation_indicator=L
+sequence=260 NetOrderImbalance locate=5665 tracking=0 time=34080002544059 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="NTEST.C " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=261 NetOrderImbalance locate=1438 tracking=0 time=34080002725981 paired_shares=12796 imbalance_shares=0 imbalance_direction=N stock="CHY     " far_price=116400 near_price=116400 current_reference_price=116400 cross_type=O price_variation_indicator=L
+sequence=262 NetOrderImbalance locate=6368 tracking=0 time=34080002747348 paired_shares=0 imbalance_shares=0 imbalance_direction=O stock="PRS     " far_price=0 near_price=0 current_reference_price=0 cross_type=O price_variation_indicator=\x20
+sequence=263 SystemEvent locate=0 tracking=0 time=34200000073183 event_code=Q
+sequence=264 CrossTrade locate=5942 tracking=1 time=34200000980695 shares=62 stock="OVBC    " cross_price=337800 match=101757 cross_type=O
+sequence=265 CrossTrade locate=5249 tracking=1 time=34200002059046 shares=0 stock="MPV     " cross_price=0 match=101790 cross_type=O
+sequence=266 CrossTrade locate=585 tracking=1 time=34200002060432 shares=0 stock="ATI     " cross_price=0 match=101791 cross_type=O
+sequence=267 OrderExecutedWithPrice locate=1832 tracking=2 time=34200002082165 ref=10094105 executed_shares=5 match=101792 printable=Y execution_price=130500
+sequence=268 OrderExecutedWithPrice locate=7995 tracking=2 time=34200003489979 ref=16564816 executed_shares=44 match=101822 printable=Y execution_price=888000
+sequence=269 CrossTrade locate=7714 tracking=1 time=34200003773720 shares=0 stock="TCI     " cross_price=0 match=101829 cross_type=O
+sequence=270 CrossTrade locate=8508 tracking=1 time=34200003911921 shares=0 stock="VV      " cross_price=0 match=101834 cross_type=O
+sequence=271 CrossTrade locate=4645 tracking=1 time=34200005267789 shares=0 stock="KORP    " cross_price=0 match=101859 cross_type=O
+sequence=272 CrossTrade locate=8014 tracking=3 time=34200006303911 shares=1374 stock="TTGT    " cross_price=259900 match=101875 cross_type=O
+sequence=273 CrossTrade locate=2061 tracking=1 time=34200007012243 shares=156 stock="DLPN    " cross_price=6461 match=101910 cross_type=O
+sequence=274 CrossTrade locate=5255 tracking=1 time=34200008999204 shares=0 stock="MQY     " cross_price=0 match=101966 cross_type=O
+sequence=275 CrossTrade locate=7330 tracking=1 time=34200010461012 shares=0 stock="SNP     " cross_price=0 match=102010 cross_type=O
+DownstreamHeader session="DARKSTAR01" sequence=276 count=19
+sequence=276 CrossTrade locate=5500 tracking=1 time=34200011194573 shares=0 stock="NFLT    " cross_price=0 match=102014 cross_type=O
+sequence=277 CrossTrade locate=7406 tracking=2 time=34200014374330 shares=43 stock="SPI     " cross_price=19600 match=102041 cross_type=O
+sequence=278 CrossTrade locate=2168 tracking=1 time=34200016771935 shares=0 stock="DTE     " cross_price=0 match=102063 cross_type=O
+sequence=279 CrossTrade locate=1277 tracking=2 time=34200017963249 shares=1127 stock="CCRN    " cross_price=103300 match=102069 cross_type=O
+sequence=280 CrossTrade locate=5072 tracking=1 time=34200018748788 shares=0 stock="MFL     " cross_price=0 match=102105 cross_type=O
+sequence=281 CrossTrade locate=4143 tracking=1 time=34200020854347 shares=1721 stock="INAP    " cross_price=11100 match=102110 cross_type=O
+sequence=282 CrossTrade locate=5382 tracking=1 time=34200022378694 shares=0 stock="MYJ     " cross_price=0 match=102135 cross_type=O
+sequence=283 CrossTrade locate=2132 tracking=2 time=34200023790716 shares=800 stock="DRIO    " cross_price=85100 match=102144 cross_type=O
+sequence=284 CrossTrade locate=3339 tracking=1 time=34200025128919 shares=0 stock="GII     " cross_price=0 match=102161 cross_type=O
+sequence=285 CrossTrade locate=3276 tracking=1 time=34200026262977 shares=0 stock="GDV-G   " cross_price=0 match=102164 cross_type=O
+sequence=286 LuldAuctionCollar locate=2180 tracking=0 time=34949889620336 stock="DTSS    " auction_collar_reference_price=39500 upper_auction_collar_price=41500 lower_auction_collar_price=16900 auction_collar_extension=0
+sequence=287 LuldAuctionCollar locate=2180 tracking=0 time=35249889432284 stock="DTSS    " auction_collar_reference_price=39500 upper_auction_collar_price=43500 lower_auction_collar_price=16900 auction_collar_extension=1
+sequence=288 LuldAuctionCollar locate=2180 tracking=0 time=35573588329077 stock="DTSS    " auction_collar_reference_price=49300 upper_auction_collar_price=51800 lower_auction_collar_price=32900 auction_collar_extension=0
+sequence=289 LuldAuctionCollar locate=6764 tracking=0 time=36052949554895 stock="RKDA    " auction_collar_reference_price=54300 upper_auction_collar_price=57000 lower_auction_collar_price=44400 auction_collar_extension=0
+sequence=290 LuldAuctionCollar locate=6764 tracking=0 time=36352949417833 stock="RKDA    " auction_collar_reference_price=54300 upper_auction_collar_price=59700 lower_auction_collar_price=44400 auction_collar_extension=1
+sequence=291 IpoQuotingPeriodUpdate locate=0 tracking=0 time=44653945627957 stock="ANPC    " ipo_quotation_release_time=48600 ipo_quotation_release_qualifier=A ipo_price=120000
+sequence=292 SystemEvent locate=0 tracking=0 time=57600000078520 event_code=M
+sequence=293 SystemEvent locate=0 tracking=0 time=72000000021649 event_code=E
+sequence=294 SystemEvent locate=0 tracking=0 time=72300000039817 event_code=C
+DownstreamHeader session="DARKSTAR01" sequence=295 count=0
+DownstreamHeader session="DARKSTAR01" sequence=295 count=65535
