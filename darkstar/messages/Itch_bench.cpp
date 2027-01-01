@@ -1,5 +1,7 @@
-// Dispatch and filtering over 2 GiB of the replayed day, each against a walk of the same messages
+// Dispatch and filtering over 2 GiB of the replayed day, each against a walk of the same messages,
+// and dispatch of its first messages out of MoldUDP64 packets
 #include "darkstar/messages/Itch.h"
+#include "darkstar/messages/MoldUdp64.h"
 #include "darkstar/testkit/Bench.h"
 #include "darkstar/testkit/Stopwatch.h"
 
@@ -10,6 +12,7 @@
 #include <cstdlib>
 #include <span>
 #include <string>
+#include <vector>
 
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -213,10 +216,88 @@ void bare_walk(std::span<double> samples) {
     sink = sum;
 }
 
+constexpr std::size_t packet_bytes = 1'400;
+constexpr std::size_t packet_count = 16'384;
+
+// The slice's first messages in packets as full as the venue sends them
+struct Packets {
+    std::vector<std::span<const std::byte>> packets;
+    std::size_t messages = 0;
+    std::vector<std::byte> bytes = std::vector<std::byte>(packet_count * packet_bytes);
+
+    Packets() {
+        const std::span<const std::byte> source = slice();
+        std::size_t at = 0;
+        std::uint64_t next = 1;
+        for (std::size_t i = 0; i < packet_count; ++i) {
+            const auto buffer = std::span(bytes).subspan(i * packet_bytes, packet_bytes);
+            mold::Packer packer(buffer, SessionName{}, next);
+            while (packer.add(source.subspan(at + 2, length_at(source, at)))) {
+                at += 2 + length_at(source, at);
+            }
+            next = packer.next_sequence();
+            packets.push_back(packer.finish());
+        }
+        messages = static_cast<std::size_t>(next - 1);
+    }
+};
+
+const Packets& all_packets() {
+    static const Packets packets;
+    return packets;
+}
+
+// Each sample is one pass over every packet, in ns a message
+template <class Visit>
+void time_packets(std::span<double> samples, Visit visit) {
+    const Packets& all = all_packets();
+    for (double& sample : samples) {
+        const std::uint64_t start = ticks_start();
+        for (const std::span<const std::byte> packet : all.packets) {
+            visit(packet);
+        }
+        sample = ticks_to_ns(ticks_stop() - start) / static_cast<double>(all.messages);
+    }
+}
+
+// A receiver's whole path through a packet: check it, walk it, and decode what changes the book
+void packets_book(std::span<double> samples) {
+    Book book;
+    std::uint64_t refused = 0;
+    time_packets(samples, [&](std::span<const std::byte> bytes) {
+        const auto packet = mold::DownstreamPacket::read(bytes);
+        if (!packet) {
+            ++refused;
+            return;
+        }
+        const mold::Walk walk =
+            packet->for_each_message([&](std::uint64_t, std::span<const std::byte> message) {
+                const Dispatch result = dispatch_itch(message, book);
+                refused += result == Dispatch::bad_size || result == Dispatch::unknown_type ? 1 : 0;
+            });
+        refused += walk.whole ? 0 : 1;
+    });
+    check_dispatched(refused);
+    sink = book.sum;
+}
+
+// The same blocks walked without a check, reading each message's first byte
+void packets_walk(std::span<double> samples) {
+    std::uint64_t sum = 0;
+    time_packets(samples, [&](std::span<const std::byte> bytes) {
+        for (std::size_t at = mold::header_bytes; at < bytes.size();) {
+            sum += std::to_integer<unsigned>(bytes[at + 2]);
+            at += 2 + length_at(bytes, at);
+        }
+    });
+    sink = sum;
+}
+
 constexpr std::array benches{
     Bench{"dispatch_book", dispatch_book, bare_walk, 70},
     Bench{"view_filter", view_filter, bare_walk, 70},
     Bench{"filter_dispatch", filter_dispatch, bare_walk, 70},
+    Bench{"packets_book", packets_book, packets_walk, 70},
 };
 
 }  // namespace

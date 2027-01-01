@@ -62,10 +62,13 @@ function(darkstar_component name)
     target_compile_definitions(${lib}_data_tests PRIVATE DARKSTAR_DATA_DIR="${DARKSTAR_DATA_DIR}")
   endif()
   if(ARG_BENCHES AND DARKSTAR_PLATFORM STREQUAL "real")
-    # Run through scripts/bench.sh. Each file's main calls bench_main.
-    add_executable(${lib}_bench ${ARG_BENCHES})
-    target_link_libraries(${lib}_bench PRIVATE ${lib} darkstar_testkit darkstar_warnings)
-    target_compile_definitions(${lib}_bench PRIVATE DARKSTAR_DATA_DIR="${DARKSTAR_DATA_DIR}")
+    # Run through scripts/bench.sh. X_bench.cpp has its own main and becomes its own program.
+    foreach(bench IN LISTS ARG_BENCHES)
+      get_filename_component(stem "${bench}" NAME_WE)
+      add_executable(${lib}_${stem} ${bench})
+      target_link_libraries(${lib}_${stem} PRIVATE ${lib} darkstar_testkit darkstar_warnings)
+      target_compile_definitions(${lib}_${stem} PRIVATE DARKSTAR_DATA_DIR="${DARKSTAR_DATA_DIR}")
+    endforeach()
   endif()
   foreach(fuzzer IN LISTS ARG_FUZZERS)
     # X_fuzz.cpp keeps its saved inputs in corpus/X_fuzz/ beside it.

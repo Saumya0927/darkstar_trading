@@ -10,6 +10,10 @@
 
 namespace darkstar::testkit {
 
+// Tells the compiler the bytes at p are read and may change here. Without it, writes that nothing
+// reads are dropped and the work being timed disappears
+inline void keep(const void* p) noexcept { asm volatile("" : : "r"(p) : "memory"); }
+
 // Fills each slot with one sample, in nanoseconds per operation.
 using Sampler = void (*)(std::span<double> samples);
 

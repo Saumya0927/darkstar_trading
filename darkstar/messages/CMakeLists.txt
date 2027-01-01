@@ -5,8 +5,8 @@ darkstar_component(messages
         DayReader_test.cpp MoldUdp64_test.cpp OrderSession_test.cpp
         Ouch_test.cpp Reassembler_test.cpp SoupBinTcp_test.cpp
   DATA_TESTS ItchDay_data_test.cpp
-  FUZZERS Itch_fuzz.cpp DayReader_fuzz.cpp
-  BENCHES Itch_bench.cpp)
+  FUZZERS DayReader_fuzz.cpp Itch_fuzz.cpp MoldUdp64_fuzz.cpp Ouch_fuzz.cpp SoupBinTcp_fuzz.cpp
+  BENCHES Itch_bench.cpp Ouch_bench.cpp)
 
 darkstar_golden(ItchDay INPUT golden/ItchDay.in EXPECTED golden/ItchDay.txt RENDER ItchDay_golden.cpp
   LIBS darkstar_messages)

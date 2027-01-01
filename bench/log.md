@@ -158,3 +158,17 @@ Conditions: as on 2026-12-27 (`dst-1`, core 5, the `release` preset, the same sl
 | `filter_dispatch`: the `view_filter` lookup, then `dispatch_itch` with the book handler for the messages kept (book changing types of every eighth locate) | 7.01, 7.01 | 4.81, 4.94 | Difference shown | None |
 
 `dispatch_book` measured 11.21 on 2026-12-27. Its handler now also reads the locate of Order Executed With Price and Order Replace; a scratch build with the old handler, alternated six times with the new one, gave 12.51 to 12.60 against 12.37 to 12.43, so the change is not the cause and the 1.2 ns is the machine's state on the two days. On 2026-12-29 three `view_filter` sessions gave a difference once and none twice, subject 4.88 to 4.97 against control 4.80 to 4.86: the lookup costs at most about 0.15 ns over the walk, the edge of what a session resolves. The release binary calls no decoder.
+
+## 2027-01-01: the order path, and market data out of its packets
+
+Conditions: `dst-1`, core 5, the `release` preset (`-O3`, ThinLTO), load average about 1.0, two sessions of each benchmark through `scripts/bench.sh` and a third of `decode_accepted`. `darkstar_messages_Ouch_bench` takes 200 samples a run, each 64 passes over 4,096 varied messages. Every byte written and every decoded struct is made visible to the compiler as used (`keep` in `testkit/Bench.h`), since stores nothing reads are otherwise dropped. The controls copy the same bytes with `memcpy`.
+
+| Benchmark | Subject p50 | Control p50 | Verdict | Budget |
+| :---- | :---- | :---- | :---- | :---- |
+| `encode_order`: an Enter Order encoded straight into its SoupBinTCP packet, 50 bytes | 4.93, 4.93 | 1.91, 1.91 | Difference shown | Held: 10 ns |
+| `decode_executed`: an Order Executed through `dispatch_from_venue`, the whole struct kept | 5.41, 5.41 | 1.42, 1.42 | Difference shown | Held: 10 ns |
+| `decode_accepted`: the same for an Order Accepted, the longest common answer | 7.32, 7.31, 7.32 | 1.96, 1.96, 1.96 | Difference shown once, unstable twice | None |
+| `answers`: reads of 400 bytes through the reassembler and dispatch, half executions and the rest acceptances and cancels in random order, in ns an answer | 15.68, 15.68 | 0.86, 0.86 | Difference shown | None |
+| `packets_book`: 16,384 packets of up to 1,400 bytes packed from the replayed day's slice, read, walked and dispatched to the book handler, in ns a message, against an unchecked walk | 11.07, 11.07 | 4.36, 4.37 | Difference shown | Held: 15 ns |
+
+The two unstable sessions of `decode_accepted` each had one stray run of eight, 2.77 ns in the control and 9.08 ns in the subject; the other runs of all three sessions lie between 7.30 and 7.55 ns. `answers` costs more than the decoders alone because the types arrive in random order, which the branch in dispatch cannot predict. Before the copies' destinations were aligned to a cache line, the control of `answers` moved between 0.93 and 1.71 ns from run to run, and that of `decode_accepted` between 1.96 and 2.81; with address randomisation off, eight runs of the latter all gave 1.96.
