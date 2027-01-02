@@ -1,4 +1,5 @@
-// Fed whole, in 7 byte chunks or in chunks the input sizes, the reader agrees with a plain walk
+// Fed whole or in 7 byte chunks, or asked for each message of chunks the input sizes, the reader
+// agrees with a plain walk
 #include "darkstar/messages/DayReader.h"
 
 #include <algorithm>
@@ -60,17 +61,27 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     for (std::size_t at = 0; at < size; at += 7) {
         chunked->feed(input.subspan(at, std::min<std::size_t>(7, size - at)), chunked_seen);
     }
-    // Chunk sizes from 0 to 7 drawn from the input itself, an empty chunk followed by one byte
+    // Chunk sizes from 0 to 7 drawn from the input itself, an empty chunk followed by one byte.
+    // Asked once more after nothing, the reader must still have nothing
     const auto varied = std::make_unique<DayReader>();
     Seen varied_seen;
+    const auto ask = [&](std::span<const std::byte> chunk) {
+        varied->give(chunk);
+        while (const auto message = varied->next()) {
+            varied_seen(*message);
+        }
+        if (varied->next().has_value()) {
+            __builtin_trap();
+        }
+    };
     for (std::size_t at = 0, step = 0; at < size; ++step) {
         std::size_t n = std::to_integer<std::size_t>(input[step % size]) % 8;
         if (n == 0) {
-            varied->feed({}, varied_seen);
+            ask({});
             n = 1;
         }
         n = std::min(n, size - at);
-        varied->feed(input.subspan(at, n), varied_seen);
+        ask(input.subspan(at, n));
         at += n;
     }
     for (const auto* reader : {whole.get(), chunked.get(), varied.get()}) {

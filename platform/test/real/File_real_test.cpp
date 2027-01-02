@@ -10,13 +10,15 @@
 #include <cerrno>
 #include <chrono>
 #include <csignal>
-#include <filesystem>
 #include <cstdlib>
+#include <filesystem>
+#include <iterator>
 #include <string>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 // Names fixed by the linker's --wrap.
@@ -259,6 +261,60 @@ TEST(FileReal, FailedSizeReadKeepsTheFile) {
     EXPECT_FALSE(machine.open_file(path, true));
     fail_next_fstat = 0;
     EXPECT_EQ(std::filesystem::file_size(path), 1000U);
+}
+
+int open_descriptors() {
+    const std::filesystem::directory_iterator all("/proc/self/fd");
+    return static_cast<int>(std::distance(begin(all), end(all)));
+}
+
+TEST(InputFileReal, FolderIsInvalid) {
+    const testkit::ScratchDir dir("darkstar-input");
+    const std::string folder = dir.file("folder");
+    ASSERT_EQ(mkdir(folder.c_str(), 0700), 0);
+    const Machine machine{CorePlan{}};
+    const int before = open_descriptors();
+    const auto opened = machine.open_input(folder);
+    ASSERT_FALSE(opened);
+    EXPECT_EQ(opened.error().kind, Error::Kind::invalid);
+    EXPECT_EQ(open_descriptors(), before);
+}
+
+TEST(InputFileReal, FailedSizeReadClosesTheFile) {
+    const testkit::ScratchDir dir("darkstar-input");
+    const std::string path = dir.file("day");
+    Machine machine{CorePlan{}};
+    ASSERT_TRUE(machine.open_file(path, false));
+    const int before = open_descriptors();
+    fail_next_fstat = 1;
+    const auto opened = machine.open_input(path);
+    fail_next_fstat = 0;
+    ASSERT_FALSE(opened);
+    EXPECT_EQ(opened.error().kind, Error::Kind::io);
+    EXPECT_EQ(open_descriptors(), before);
+}
+
+TEST(InputFileReal, MovesAndDestructionCloseEachFileOnce) {
+    const testkit::ScratchDir dir("darkstar-input");
+    const std::string path = dir.file("day");
+    Machine machine{CorePlan{}};
+    ASSERT_TRUE(machine.open_file(path, false));
+    const int before = open_descriptors();
+    {
+        auto first = machine.open_input(path);
+        auto second = machine.open_input(path);
+        ASSERT_TRUE(first && second);
+        EXPECT_EQ(open_descriptors(), before + 2);
+        *first = std::move(*second);
+        EXPECT_EQ(open_descriptors(), before + 1);
+        const InputFile last = std::move(*first);
+        EXPECT_EQ(open_descriptors(), before + 1);
+        std::array<std::byte, 1> out{};
+        const auto gone = first->read(0, out);  // NOLINT(bugprone-use-after-move)
+        ASSERT_FALSE(gone);
+        EXPECT_EQ(gone.error().kind, Error::Kind::closed);
+    }
+    EXPECT_EQ(open_descriptors(), before);
 }
 
 }  // namespace

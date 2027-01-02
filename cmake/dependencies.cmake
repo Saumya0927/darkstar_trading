@@ -15,7 +15,7 @@ FetchContent_MakeAvailable(googletest)
 FetchContent_Declare(
   darkstar_hft
   GIT_REPOSITORY https://github.com/Saumya0927/darkstar_hft.git
-  GIT_TAG        e0d37133b0769c076f9619cfc23518f86d762c0b
+  GIT_TAG        df321d88f1079e610b59d876fb1e84be24cd4a82
   EXCLUDE_FROM_ALL
   SYSTEM)
 FetchContent_MakeAvailable(darkstar_hft)

@@ -2,6 +2,7 @@
 
 #include "ErrorFromErrno.h"
 #include "FileShared.h"
+#include "ReadAt.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -120,22 +121,7 @@ std::expected<std::uint64_t, Error> File::durable() const noexcept {
 
 std::expected<std::size_t, Error> File::read(std::uint64_t offset,
                                              std::span<std::byte> out) const noexcept {
-    std::size_t done = 0;
-    while (done < out.size()) {
-        const ssize_t n = pread(fd_, out.data() + done, out.size() - done,
-                                static_cast<off_t>(offset + done));
-        if (n < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-            return std::unexpected(error_from_errno(errno, Error::Operation::read));
-        }
-        if (n == 0) {
-            break;
-        }
-        done += static_cast<std::size_t>(n);
-    }
-    return done;
+    return read_at(fd_, offset, out);
 }
 
 }  // namespace darkstar::platform

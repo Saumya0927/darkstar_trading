@@ -11,7 +11,9 @@ if(DARKSTAR_PLATFORM STREQUAL "real")
   add_library(darkstar_platform STATIC
     real/src/Clock.cpp
     real/src/File.cpp
+    real/src/InputFile.cpp
     real/src/Machine.cpp
+    real/src/Memory.cpp
     real/src/Runner.cpp
     real/src/UdpSocket.cpp)
   target_include_directories(darkstar_platform PUBLIC real)
@@ -21,6 +23,7 @@ else()
     sim/src/Clocks.cpp
     sim/src/Disk.cpp
     sim/src/EventLog.cpp
+    sim/src/Memory.cpp
     sim/src/Network.cpp
     sim/src/Tables.cpp
     sim/src/World.cpp)
@@ -42,6 +45,10 @@ if(DARKSTAR_PLATFORM STREQUAL "real")
     LIBS darkstar_platform darkstar_testkit)
   target_link_options(darkstar_platform_file_real_tests PRIVATE
     -Wl,--wrap=fdatasync -Wl,--wrap=fsync -Wl,--wrap=fstat)
+
+  darkstar_tests(darkstar_platform_memory_real_tests LABEL real
+    SOURCES test/real/Memory_real_test.cpp
+    LIBS darkstar_platform darkstar_testkit)
 
   # Replaces the global operator new, so it needs its own executable.
   # ThreadSanitizer's runtime defines operator new too, so the TSan build skips it.
@@ -71,6 +78,7 @@ else()
 endif()
 darkstar_tests(darkstar_platform_contract_tests LABEL ${contract_label}
   SOURCES test/contract/Clock_contract.cpp test/contract/File_contract.cpp
+          test/contract/InputFile_contract.cpp test/contract/Memory_contract.cpp
           test/contract/Udp_contract.cpp
   LIBS darkstar_platform darkstar_testkit)
 if(DARKSTAR_PLATFORM STREQUAL "sim" AND CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")

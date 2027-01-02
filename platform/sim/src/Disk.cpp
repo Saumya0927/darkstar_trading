@@ -176,6 +176,50 @@ std::expected<std::size_t, Error> File::read(std::uint64_t offset, std::span<std
     return world_->read(id_, offset, out);
 }
 
+std::expected<InputFile, Error> Machine::open_input(std::string_view path) const {
+    world_->seam_call(0);
+    const auto& files = world_->disks[index_].files;
+    const auto found = files.find(std::string(path));
+    if (found == files.end()) {
+        return std::unexpected(Error{Error::Kind::not_found, Error::Operation::open, 0});
+    }
+    return InputFile(*world_, found->second);
+}
+
+InputFile::InputFile(detail::WorldState& world, const detail::DiskFile& file) noexcept
+    : world_(&world), file_(&file), size_(file.bytes.size()) {}
+
+InputFile::InputFile(InputFile&& other) noexcept
+    : world_(other.world_),
+      file_(std::exchange(other.file_, nullptr)),
+      size_(std::exchange(other.size_, 0)) {}
+
+InputFile& InputFile::operator=(InputFile&& other) noexcept {
+    world_ = other.world_;
+    file_ = std::exchange(other.file_, nullptr);
+    size_ = std::exchange(other.size_, 0);
+    return *this;
+}
+
+std::expected<std::size_t, Error> InputFile::read(std::uint64_t offset,
+                                                  std::span<std::byte> out) const noexcept {
+    DARKSTAR_ASSERT(file_ != nullptr && "read from an InputFile that was moved from");
+    world_->seam_call(0);
+    return file_->bytes.read(offset, out);
+}
+
+void World::put_file(const Machine& machine, std::string_view path,
+                     std::span<const std::byte> bytes) {
+    DARKSTAR_ASSERT(!state_->started && "put_file is for before the run");
+    detail::DiskState& disk = state_->disks[machine.index_];
+    detail::DiskFile& file = disk.files[std::string(path)];
+    disk.used -= file.bytes.size();
+    file.bytes.clear();
+    DARKSTAR_ASSERT(bytes.size() <= disk.capacity - disk.used);
+    file.bytes.append(bytes);
+    disk.used += bytes.size();
+}
+
 std::vector<std::byte> World::file(const Machine& machine, std::string_view path) const {
     const auto& files = state_->disks[machine.index_].files;
     const auto found = files.find(std::string(path));

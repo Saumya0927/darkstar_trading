@@ -169,5 +169,81 @@ TEST(DayReader, LongestMessage) {
     }
 }
 
+// Asks for every message of the chunk
+void take_all(DayReader& reader, std::span<const std::byte> chunk, Matches& got) {
+    reader.give(chunk);
+    while (const auto message = reader.next()) {
+        got(*message);
+    }
+}
+
+TEST(DayReader, GiveThenNextEqualsFeed) {
+    const std::vector<std::byte> day = built_day();
+    const std::span<const std::byte> whole(day);
+    for (std::size_t split = 0; split <= day.size(); ++split) {
+        auto r = reader();
+        Matches got{.day = whole};
+        take_all(*r, whole.first(split), got);
+        take_all(*r, whole.subspan(split), got);
+        ASSERT_TRUE(got.whole_day()) << "split at " << split;
+        ASSERT_EQ(r->messages(), 300U);
+        ASSERT_EQ(r->pending(), 0U);
+        ASSERT_FALSE(r->next().has_value());
+    }
+    for (std::size_t chunk = 1; chunk <= 64; ++chunk) {
+        auto r = reader();
+        Matches got{.day = whole};
+        for (std::size_t at = 0; at < day.size(); at += chunk) {
+            take_all(*r, whole.subspan(at, std::min(chunk, day.size() - at)), got);
+        }
+        ASSERT_TRUE(got.whole_day()) << "chunks of " << chunk;
+    }
+}
+
+TEST(DayReader, NextKeepsWhatIsLeftForTheNextChunk) {
+    std::vector<std::byte> day;
+    append_message(day, 19, 1);
+    append_message(day, 36, 2);
+    append_message(day, 12, 3);
+    const std::span<const std::byte> whole(day);
+    auto r = reader();
+    Matches got{.day = whole};
+    take_all(*r, whole.first(30), got);
+    EXPECT_EQ(got.count, 1U);
+    EXPECT_EQ(r->pending(), 30U - 21U);
+    EXPECT_FALSE(r->next().has_value());
+    EXPECT_EQ(r->pending(), 30U - 21U) << "asking again loses nothing";
+
+    // The message cut in two stays whole while the caller holds it, and so does the place after it
+    r->give(whole.subspan(30));
+    const auto cut = r->next();
+    ASSERT_TRUE(cut.has_value());
+    EXPECT_EQ(r->messages(), 2U);
+    got(cut.value_or(std::span<const std::byte>{}));
+    while (const auto message = r->next()) {
+        got(*message);
+    }
+    EXPECT_TRUE(got.whole_day());
+}
+
+TEST(DayReader, NothingAfterAZeroLength) {
+    for (const std::size_t split : {std::size_t{0}, std::size_t{10}, std::size_t{22}, std::size_t{23}}) {
+        std::vector<std::byte> day;
+        append_message(day, 19, 1);
+        day.resize(day.size() + 2);
+        append_message(day, 19, 2);
+        const std::span<const std::byte> whole(day);
+        auto r = reader();
+        Matches got{.day = whole};
+        take_all(*r, whole.first(split), got);
+        take_all(*r, whole.subspan(split), got);
+        take_all(*r, whole, got);
+        EXPECT_TRUE(r->failed()) << split;
+        EXPECT_EQ(got.count, 1U) << split;
+        EXPECT_EQ(r->messages(), 1U) << split;
+        EXPECT_EQ(r->pending(), 0U) << split;
+    }
+}
+
 }  // namespace
 }  // namespace darkstar::messages

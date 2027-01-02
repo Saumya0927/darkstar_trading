@@ -372,5 +372,68 @@ TEST(Disk, FullDiskFailsAppendsFromThenOn) {
     EXPECT_EQ(results, (std::vector<bool>{true, false, false}));
 }
 
+struct Input {
+    std::uint64_t size = 0;
+    std::vector<std::byte> bytes;
+    std::uint64_t free = 0;
+    bool operator==(const Input&) const = default;
+};
+
+struct InputConfig {
+    Input* seen;
+};
+
+// Reads the whole input while the program is assembled, then stops at its first step
+std::expected<void, Error> assemble_input(Machine& m, Runner& r, const InputConfig& c) {
+    auto input = m.open_input("day");
+    if (!input) {
+        return std::unexpected(input.error());
+    }
+    c.seen->size = input->size();
+    c.seen->bytes.resize(1'000);
+    c.seen->bytes.resize(input->read(0, c.seen->bytes).value_or(0));
+    c.seen->free = m.free_disk_bytes("day").value_or(0);
+    struct Stop {
+        Program& program;
+        StepResult step() {
+            program.stop(0);
+            return {StepResult::Kind::idle, 0};
+        }
+    };
+    r.emplace<Stop>(Placement::off_path, 0, r.program());
+    return {};
+}
+
+TEST(Disk, PutFileIsThereWhenTheRunStarts) {
+    WorldConfig config{testkit::seed(), second, nullptr, nullptr};
+    config.disk_bytes = 1'000;
+    World world(config);
+    Machine& m = world.add_machine("m1");
+    Machine& other = world.add_machine("m2");
+    world.put_file(m, "day", bytes(900, 1));
+    world.put_file(m, "day", bytes(300, 7));
+    Input seen;
+    world.start(m, "p", assemble_input, InputConfig{&seen});
+    EXPECT_TRUE(testkit::run_world(world).passed);
+    EXPECT_EQ(seen, (Input{300, bytes(300, 7), 700}));
+    EXPECT_EQ(world.file(m, "day"), bytes(300, 7));
+    EXPECT_TRUE(world.file(other, "day").empty());
+}
+
+TEST(DiskDeathTest, PutFileLargerThanTheDiskIsABug) {
+    WorldConfig config{testkit::seed(), second, nullptr, nullptr};
+    config.disk_bytes = 1'000;
+    World world(config);
+    Machine& m = world.add_machine("m1");
+    EXPECT_DEATH(world.put_file(m, "day", bytes(1'001, 0)), "capacity");
+}
+
+TEST(DiskDeathTest, PutFileOnceTheRunStartedIsABug) {
+    World world(WorldConfig{testkit::seed(), second, nullptr, nullptr});
+    Machine& m = world.add_machine("m1");
+    testkit::run_world(world);
+    EXPECT_DEATH(world.put_file(m, "day", {}), "before the run");
+}
+
 }  // namespace
 }  // namespace darkstar::platform

@@ -69,6 +69,9 @@ public:
     std::uint32_t address(const Machine& machine) const;  // 10.0.0.1 for the first, and so on
     void set_link(const Machine& from, const Machine& to, const LinkSettings& settings);
 
+    // Places a whole file on the machine's disk before the run, replacing any at the same path
+    void put_file(const Machine& machine, std::string_view path, std::span<const std::byte> bytes);
+
     // Starts a program, which stands for a process, by calling assemble on a new Runner. A failed
     // assemble fails the run.
     template <class Config>

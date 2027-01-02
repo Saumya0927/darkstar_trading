@@ -6,8 +6,10 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <type_traits>
+#include <utility>
 
 namespace darkstar::messages {
 
@@ -25,6 +27,11 @@ public:
     void feed(std::span<const std::byte> chunk, F&& on_message) noexcept(
         std::is_nothrow_invocable_v<F&, std::span<const std::byte>>);
 
+    // For a caller that stops between messages. The chunk stays in use until next returns nothing
+    void give(std::span<const std::byte> chunk) noexcept;
+    // The next whole message, as a span valid until the call after
+    [[nodiscard]] std::optional<std::span<const std::byte>> next() noexcept;
+
     [[nodiscard]] std::uint64_t messages() const noexcept { return messages_; }
     // A zero length, which the day file never holds, stops the reader for good
     [[nodiscard]] bool failed() const noexcept { return failed_; }
@@ -40,6 +47,7 @@ private:
     [[nodiscard]] bool held_is_whole() const noexcept;
     void hold(std::span<const std::byte> rest) noexcept;
 
+    std::span<const std::byte> chunk_;  // what next has not reached yet
     std::size_t held_ = 0;
     std::uint64_t messages_ = 0;
     bool failed_ = false;
@@ -47,40 +55,44 @@ private:
     std::array<std::byte, length.size + 65'535> carry_{};
 };
 
+// Inline, since the replayer asks once for each of the day's messages
+inline std::optional<std::span<const std::byte>> DayReader::next() noexcept {
+    if (held_ != 0) {
+        chunk_ = complete_held(chunk_);
+        if (!held_is_whole()) {
+            return std::nullopt;
+        }
+        ++messages_;
+        // The carry keeps the message's bytes until a later call holds the next one
+        return std::span<const std::byte>(carry_).subspan(length.size,
+                                                          std::exchange(held_, 0) - length.size);
+    }
+    if (chunk_.size() >= length.size) {
+        const std::size_t bytes = read(chunk_, length);
+        if (bytes == 0) {
+            failed_ = true;
+            chunk_ = {};
+            return std::nullopt;
+        }
+        if (chunk_.size() >= length.size + bytes) {
+            const std::span<const std::byte> message = chunk_.subspan(length.size, bytes);
+            chunk_ = chunk_.subspan(length.size + bytes);
+            ++messages_;
+            return message;
+        }
+    }
+    hold(std::exchange(chunk_, {}));
+    return std::nullopt;
+}
+
 template <class F>
     requires std::invocable<F&, std::span<const std::byte>>
 void DayReader::feed(std::span<const std::byte> chunk, F&& on_message) noexcept(
     std::is_nothrow_invocable_v<F&, std::span<const std::byte>>) {
-    if (failed_) {
-        return;
+    give(chunk);
+    while (const auto message = next()) {
+        on_message(*message);
     }
-    if (held_ != 0) {
-        chunk = complete_held(chunk);
-        if (failed_ || !held_is_whole()) {
-            return;
-        }
-        on_message(std::span<const std::byte>(carry_).subspan(length.size, held_ - length.size));
-        ++messages_;
-        held_ = 0;
-    }
-    // Counted in a register, since the callback's byte reads could otherwise alias messages_
-    std::uint64_t delivered = 0;
-    while (chunk.size() >= length.size) {
-        const std::size_t bytes = read(chunk, length);
-        if (bytes == 0) {
-            failed_ = true;
-            messages_ += delivered;
-            return;
-        }
-        if (chunk.size() < length.size + bytes) {
-            break;
-        }
-        on_message(chunk.subspan(length.size, bytes));
-        ++delivered;
-        chunk = chunk.subspan(length.size + bytes);
-    }
-    messages_ += delivered;
-    hold(chunk);
 }
 
 }  // namespace darkstar::messages

@@ -28,6 +28,11 @@ std::span<const std::byte> DayReader::complete_held(std::span<const std::byte> c
     return chunk.subspan(take);
 }
 
+void DayReader::give(std::span<const std::byte> chunk) noexcept {
+    DARKSTAR_ASSERT(chunk_.empty());
+    chunk_ = failed_ ? std::span<const std::byte>{} : chunk;
+}
+
 bool DayReader::held_is_whole() const noexcept {
     return held_ >= length.size && held_ == length.size + read(carry_, length);
 }
