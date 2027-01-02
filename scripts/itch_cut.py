@@ -3,8 +3,9 @@
 
 itch_cut.py DAY OUT --first-per-type N         the first N messages of each type, in file order
 itch_cut.py DAY OUT --from-message M --bytes B  whole messages from message M (counted from 0) until B bytes
+itch_cut.py DAY OUT --stocks AAPL,MSFT          every message of these stocks, and every message of no stock
 itch_cut.py --self-test
-The first form reads the whole file, a few minutes for a full day."""
+The first and the last form read the whole file, a few minutes for a full day."""
 
 import argparse
 import os
@@ -63,6 +64,51 @@ def slice_from(day, out, first, limit, chunk_size=CHUNK):
     return written
 
 
+def of_stocks(day, out, names, chunk_size=CHUNK):
+    """Returns each stock's locate. Every message of a stock carries it in bytes 1 and 2, or 0 for no stock."""
+    locates = {}
+    with open(out, "wb") as f:
+        for index, block in messages(day, chunk_size):
+            if len(block) < 5:
+                raise ValueError(f"message {index} is too short to name a stock")
+            locate = block[3:5]
+            if block[2] == ord("R"):
+                name = block[13:21].decode("ascii").rstrip()
+                if name in names:
+                    locates[name] = locate
+            if locate == b"\0\0" or locate in locates.values():
+                f.write(block)
+    missing = sorted(set(names) - set(locates))
+    if missing:
+        raise ValueError(f"the day has no stock {', '.join(missing)}")
+    return {name: int.from_bytes(locate, "big") for name, locate in locates.items()}
+
+
+def self_test_stocks(tmp):
+    def block(kind, locate, rest=b""):
+        message = kind.encode() + locate.to_bytes(2, "big") + bytes(8) + rest
+        return len(message).to_bytes(2, "big") + message
+
+    day, out = os.path.join(tmp, "day"), os.path.join(tmp, "out")
+    # Locate 258 shares a byte with 1 and with 2, and AAPLW starts with AAPL
+    blocks = [block("S", 0), block("R", 1, b"AAPL    N"), block("R", 2, b"MSFT    N"), block("R", 258, b"AAPLW   N"),
+              block("A", 258), block("A", 1), block("V", 0), block("D", 2), block("D", 1), block("S", 0)]
+    with open(day, "wb") as f:
+        f.write(b"".join(blocks))
+    for chunk_size in (1, 7, CHUNK):
+        assert of_stocks(day, out, ["AAPL"], chunk_size) == {"AAPL": 1}
+        with open(out, "rb") as f:
+            assert f.read() == b"".join(blocks[i] for i in (0, 1, 5, 6, 8, 9))
+        assert of_stocks(day, out, ["MSFT", "AAPLW"], chunk_size) == {"MSFT": 2, "AAPLW": 258}
+        with open(out, "rb") as f:
+            assert f.read() == b"".join(blocks[i] for i in (0, 2, 3, 4, 6, 7, 9))
+    try:
+        of_stocks(day, out, ["AAPL", "AAP"])
+        raise AssertionError("a stock the day does not have was accepted")
+    except ValueError as error:
+        assert "AAP" in str(error) and "AAPL" not in str(error)
+
+
 def self_test():
     def block(kind, body):
         message = bytes([ord(kind)]) + body
@@ -93,6 +139,7 @@ def self_test():
                 raise AssertionError("a truncated file was accepted")
             except ValueError:
                 pass
+        self_test_stocks(tmp)
     print("itch_cut.py: self-test passed")
 
 
@@ -103,6 +150,7 @@ def main():
     parser.add_argument("--first-per-type", type=int)
     parser.add_argument("--from-message", type=int)
     parser.add_argument("--bytes", type=int)
+    parser.add_argument("--stocks")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -115,8 +163,11 @@ def main():
         print(" ".join(f"{chr(k)}={v}" for k, v in sorted(taken.items())), f"total={sum(taken.values())}")
     elif args.from_message is not None and args.bytes is not None:
         print(f"wrote {slice_from(args.day, args.out, args.from_message, args.bytes)} bytes")
+    elif args.stocks:
+        located = of_stocks(args.day, args.out, args.stocks.split(","))
+        print(" ".join(f"{name}={locate}" for name, locate in located.items()), f"bytes={os.path.getsize(args.out)}")
     else:
-        parser.error("give --first-per-type, or --from-message with --bytes")
+        parser.error("give --first-per-type, --stocks, or --from-message with --bytes")
     return 0
 
 

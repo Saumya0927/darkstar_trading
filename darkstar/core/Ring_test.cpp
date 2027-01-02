@@ -39,6 +39,7 @@ std::optional<std::uint64_t> take(R& ring) {
 
 TEST(Ring, EmptyGivesNothing) {
     Numbers ring;
+    EXPECT_EQ(ring.capacity(), 8U);
     EXPECT_EQ(ring.front(), nullptr);
     EXPECT_EQ(ring.ahead(0), nullptr);
     EXPECT_EQ(ring.ahead(7), nullptr);

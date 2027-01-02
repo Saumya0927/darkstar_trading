@@ -32,6 +32,8 @@ public:
     Ring(const Ring&) = delete;
     Ring& operator=(const Ring&) = delete;
 
+    [[nodiscard]] std::size_t capacity() const noexcept { return slots_.size(); }
+
     // For the writing thread. False when the ring is full
     [[nodiscard]] bool push(const Slot& slot) noexcept;
     // For the writing thread. Whether the next count pushes will all succeed

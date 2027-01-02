@@ -185,3 +185,15 @@ Conditions: `dst-1`, writer on core 5 and reader on core 6, the `release` preset
 All 16 runs of `ring_alone` lie between 174 and 184 ns at p50, and the medians at p99 are 263 and 200 ns. The control is one trip of a cache line between the cores; a slot needs two, the writer's count and the slot itself. A first version of the benchmark read the clock before it read the slot, which left the second trip out and gave 124 and 141 ns.
 
 The machine has a slower state, in which both the control and the subject take 300 to 850 ns alone. It comes and goes by itself and no session in the table was in it. Asking for the slot's cache line 4, 8 or 16 slots ahead of the writer saved about 1 ns a slot in a burst in the usual state (6.2 to 6.5 ns against 7.6) and cost 25 to 97 ns a slot against 10 to 11 in the slower one, so the ring does not do it. At one message every 114 to 130 ns, `push` costs the writing thread 1 ns or less, and 48 to 73 ns in the slower state.
+
+## 2027-01-02: replaying the day
+
+Conditions: `dst-1`, core 5, the `release` preset (`-O3`, ThinLTO), nothing else running, rings of 1,048,576 slots and the books on huge pages, two sessions through `scripts/bench.sh`. Each run fills the books with the first 20,971,520 messages of the real day and then takes 8 samples of 1,048,576 messages.
+
+| Benchmark | Subject p50 | Control p50 | Verdict | Budget |
+| :---- | :---- | :---- | :---- | :---- |
+| `replay`: a message decoded from the day ring, the book changed, and the result encoded from the book into the published ring, in ns a message, against copying the same slots from ring to ring | 156.7, 156.6 | 11.8, 11.8 | Difference shown | Held: 200 ns |
+
+All 16 runs of the subject lie between 155.7 and 158.1 ns. The replayer fetches the order index entry of the message 16 ahead and the order of the one 8 ahead. Without that, the same work took 173 ns where it otherwise took 150, on the messages after the first 40 million.
+
+The machine's slower state shows here too. An earlier session gave 202 to 222 ns in six of its eight runs and 160 and 173 in the other two, while its control stayed between 13.9 and 14.4. It was called unstable and is not in the table.

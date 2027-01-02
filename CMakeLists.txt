@@ -27,6 +27,7 @@ add_subdirectory(testkit)
 add_subdirectory(darkstar/sample)
 add_subdirectory(darkstar/messages)
 add_subdirectory(darkstar/core)
+add_subdirectory(darkstar/venue)
 
 # Simulation has no program binaries. The World starts each program's assemble function.
 if(DARKSTAR_PLATFORM STREQUAL "real")
