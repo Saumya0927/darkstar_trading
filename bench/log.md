@@ -172,3 +172,16 @@ Conditions: `dst-1`, core 5, the `release` preset (`-O3`, ThinLTO), load average
 | `packets_book`: 16,384 packets of up to 1,400 bytes packed from the replayed day's slice, read, walked and dispatched to the book handler, in ns a message, against an unchecked walk | 11.07, 11.07 | 4.36, 4.37 | Difference shown | Held: 15 ns |
 
 The two unstable sessions of `decode_accepted` each had one stray run of eight, 2.77 ns in the control and 9.08 ns in the subject; the other runs of all three sessions lie between 7.30 and 7.55 ns. `answers` costs more than the decoders alone because the types arrive in random order, which the branch in dispatch cannot predict. Before the copies' destinations were aligned to a cache line, the control of `answers` moved between 0.93 and 1.71 ns from run to run, and that of `decode_accepted` between 1.96 and 2.81; with address randomisation off, eight runs of the latter all gave 1.96. A first version of `answers` left out the check every receiver makes and measured 15.68 ns; with the check called out of line it measured 20.34 and 20.36, and `well_formed` is inline for that reason.
+
+## 2027-01-02: the ring between two threads
+
+Conditions: `dst-1`, writer on core 5 and reader on core 6, the `release` preset (`-O3`, ThinLTO), nothing else running, a ring of 1,048,576 slots of 64 bytes on huge pages, two sessions of each benchmark through `scripts/bench.sh`.
+
+| Benchmark | Subject p50 | Control p50 | Verdict | Budget |
+| :---- | :---- | :---- | :---- | :---- |
+| `ring_burst`: 200,000 slots pushed without a pause, in ns a slot from the first push to the last slot read, against one thread copying the same slots into the same memory | 7.67, 7.65 | 5.62, 5.61 | Difference shown | Held: 15 ns |
+| `ring_alone`: one slot every 2 us, from just before the push to the reader having read from it, against a single atomic value | 179, 178 | 127, 124 | Difference shown | Held: 200 ns |
+
+All 16 runs of `ring_alone` lie between 174 and 184 ns at p50, and the medians at p99 are 263 and 200 ns. The control is one trip of a cache line between the cores; a slot needs two, the writer's count and the slot itself. A first version of the benchmark read the clock before it read the slot, which left the second trip out and gave 124 and 141 ns.
+
+The machine has a slower state, in which both the control and the subject take 300 to 850 ns alone. It comes and goes by itself and no session in the table was in it. Asking for the slot's cache line 4, 8 or 16 slots ahead of the writer saved about 1 ns a slot in a burst in the usual state (6.2 to 6.5 ns against 7.6) and cost 25 to 97 ns a slot against 10 to 11 in the slower one, so the ring does not do it. At one message every 114 to 130 ns, `push` costs the writing thread 1 ns or less, and 48 to 73 ns in the slower state.

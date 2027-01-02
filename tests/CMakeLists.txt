@@ -1,3 +1,9 @@
+# GenMC runs these programs from their source (scripts/check_ring_orders.sh). Compiling them here
+# keeps them in step with the code they check
+add_library(darkstar_genmc_programs OBJECT genmc/ring.cpp)
+target_link_libraries(darkstar_genmc_programs PRIVATE darkstar_core darkstar_warnings)
+target_compile_options(darkstar_genmc_programs PRIVATE -UNDEBUG)
+
 # Whole system tests of the ping pair, simulated and real.
 if(DARKSTAR_PLATFORM STREQUAL "sim")
   # Into bin/, since the seed runner looks for darkstar_sim beside itself.

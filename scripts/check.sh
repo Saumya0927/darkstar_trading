@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Everything CI runs, plus the kernel tests CI leaves out. Stops at the first failure.
+# Everything CI runs, plus the kernel tests and the GenMC check CI leaves out. Stops at the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -36,6 +36,9 @@ build/relassert-sim/bin/darkstar_seeds --scenario ping_pair --seeds 100000 --job
 step "benchmark harness self-test"
 # Every benchmark result depends on the harness telling a 10 ns delay from none.
 scripts/bench.sh --self-test build/release/testkit/darkstar_testkit_bench_selftest
+
+step "ring under every order the memory model allows"
+scripts/check_ring_orders.sh
 
 step "layer check, mutation tool and golden input script self-tests"
 python3 -m unittest scripts/test_check_layers.py scripts/test_mutate.py

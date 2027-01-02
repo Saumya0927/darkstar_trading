@@ -71,7 +71,7 @@ def classify(rel, platform):
             exempt = True
     elif parts[0] == "tests":
         component = "tests"
-        exempt = parts[1] == "real"
+        exempt = parts[1] in ("real", "genmc")
     elif parts[0] == "apps":
         # Only a program's own main.cpp is exempt. The rest of apps/ is bound.
         component = "apps"
